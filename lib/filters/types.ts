@@ -1,8 +1,9 @@
-export type FilterDef = {
+/**
+ * A pure image filter - just the transformation function.
+ * No presentation concerns (name, color, etc.) belong here.
+ */
+export type Filter = {
   id: string;
-  name: string;
-  /** Hex color for this filter's frame background. One color per filter. */
-  frameColor: string;
   /** Whether this filter needs the background-removed foreground image. */
   needsForeground?: boolean;
   apply: (

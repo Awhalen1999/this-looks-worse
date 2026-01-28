@@ -1,30 +1,28 @@
 import { resizeToFit } from "./utils";
 import { filters } from "./definitions";
-import type { FilterDef } from "./types";
-export { extractForeground } from "./background";
+import type { Filter } from "./types";
 
 export { filters };
-export type { FilterDef } from "./types";
+export type { Filter } from "./types";
+export { extractForeground } from "./background";
 export * from "./utils";
 
-export function getFilter(id: string): FilterDef | undefined {
+export function getFilter(id: string): Filter | undefined {
   return filters.find((f) => f.id === id);
 }
 
 /** Check if any filter needs the background-removed foreground. */
-export function anyFilterNeedsForeground(): boolean {
+export function anyFilterNeedsForeground(filterIds?: string[]): boolean {
+  if (filterIds) {
+    return filterIds.some((id) => getFilter(id)?.needsForeground);
+  }
   return filters.some((f) => f.needsForeground);
 }
 
 /**
- * Run a single filter on a source image and return a data URL for display/download.
- * All processing is done in-memory; no server or storage.
- * Returns a Promise to support async filters (like background removal).
- *
- * @param foreground - Optional pre-computed background-removed foreground image.
- *                     Pass this for filters that have needsForeground=true.
+ * Apply a filter to a source image and return the result as a data URL.
  */
-export async function runFilter(
+export async function applyFilter(
   source: HTMLImageElement,
   filterId: string,
   maxDim: number = 800,
@@ -33,7 +31,11 @@ export async function runFilter(
   const filter = getFilter(filterId);
   if (!filter) return null;
 
-  const { width, height } = resizeToFit(source.naturalWidth, source.naturalHeight, maxDim);
+  const { width, height } = resizeToFit(
+    source.naturalWidth,
+    source.naturalHeight,
+    maxDim
+  );
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;

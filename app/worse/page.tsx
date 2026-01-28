@@ -3,25 +3,20 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Download } from "lucide-react";
-import {
-  filters,
-  runFilter,
-  anyFilterNeedsForeground,
-  extractForeground,
-  resizeToFit,
-} from "@/lib/filters";
+import { frames, anyFrameNeedsForeground } from "@/lib/frames";
+import { extractForeground, resizeToFit } from "@/lib/filters";
 
 const STORAGE_KEY = "thislooksworse_source";
 
-type Result = {
+type RenderedFrame = {
   id: string;
   name: string;
   dataUrl: string | null;
-  frameColor: string;
+  backgroundColor: string;
 };
 
 export default function WorsePage() {
-  const [results, setResults] = useState<Result[]>([]);
+  const [results, setResults] = useState<RenderedFrame[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,18 +24,25 @@ export default function WorsePage() {
     if (typeof sessionStorage === "undefined") return;
     const dataUrl = sessionStorage.getItem(STORAGE_KEY);
     if (!dataUrl) {
-      setError("No image in session.");
-      setLoading(false);
+      // Use setTimeout to avoid synchronous setState in effect
+      setTimeout(() => {
+        setError("No image in session.");
+        setLoading(false);
+      }, 0);
       return;
     }
 
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = async () => {
-      // Precompute foreground once if any filter needs it
+      // Precompute foreground once if any frame needs it
       let foreground: ImageBitmap | undefined;
-      if (anyFilterNeedsForeground()) {
-        const { width, height } = resizeToFit(img.naturalWidth, img.naturalHeight, 800);
+      if (anyFrameNeedsForeground()) {
+        const { width, height } = resizeToFit(
+          img.naturalWidth,
+          img.naturalHeight,
+          800
+        );
         const canvas = document.createElement("canvas");
         canvas.width = width;
         canvas.height = height;
@@ -51,16 +53,19 @@ export default function WorsePage() {
         }
       }
 
-      const next: Result[] = await Promise.all(
-        filters.map(async (f) => ({
-          id: f.id,
-          name: f.name,
-          dataUrl:
-            (await runFilter(img, f.id, 800, f.needsForeground ? foreground : undefined)) ?? null,
-          frameColor: f.frameColor,
+      // Render all frames
+      const rendered: RenderedFrame[] = await Promise.all(
+        frames.map(async (frame) => ({
+          id: frame.id,
+          name: frame.name,
+          dataUrl: await frame.renderContent(
+            img,
+            frame.needsForeground ? foreground : undefined
+          ),
+          backgroundColor: frame.backgroundColor,
         }))
       );
-      setResults(next);
+      setResults(rendered);
       setLoading(false);
     };
     img.onerror = () => {
@@ -112,21 +117,21 @@ export default function WorsePage() {
       </Link>
 
       <div className="relative">
-        {results.map(({ id, name, dataUrl, frameColor }) => (
+        {results.map(({ id, name, dataUrl, backgroundColor }) => (
           <section
             key={id}
             className="relative flex min-h-screen w-full items-center justify-center px-4 py-16"
-            style={{ backgroundColor: frameColor }}
+            style={{ backgroundColor }}
             aria-label={name}
           >
-            {/* Filter name — small text, bottom left, subtle */}
+            {/* Frame name — bottom left */}
             <div className="absolute bottom-4 left-4">
               <span className="font-mono text-[11px] text-zinc-600/90 dark:text-zinc-400/90">
                 {name}
               </span>
             </div>
 
-            {/* Download button — top right of this frame */}
+            {/* Download button — top right */}
             <div className="absolute right-4 top-4">
               <button
                 type="button"
@@ -140,7 +145,7 @@ export default function WorsePage() {
               </button>
             </div>
 
-            {/* Image — centered, max 75% of frame so bg shows on all sides */}
+            {/* Content — centered, max 75% of viewport */}
             <div className="flex max-h-[75vh] max-w-[75vw] items-center justify-center">
               {dataUrl ? (
                 <img
