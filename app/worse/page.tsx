@@ -3,7 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Download } from "lucide-react";
-import { filters, runFilter } from "@/lib/filters";
+import {
+  filters,
+  runFilter,
+  anyFilterNeedsForeground,
+  extractForeground,
+  resizeToFit,
+} from "@/lib/filters";
 
 const STORAGE_KEY = "thislooksworse_source";
 
@@ -31,11 +37,26 @@ export default function WorsePage() {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = async () => {
+      // Precompute foreground once if any filter needs it
+      let foreground: ImageBitmap | undefined;
+      if (anyFilterNeedsForeground()) {
+        const { width, height } = resizeToFit(img.naturalWidth, img.naturalHeight, 800);
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          foreground = await extractForeground(canvas);
+        }
+      }
+
       const next: Result[] = await Promise.all(
         filters.map(async (f) => ({
           id: f.id,
           name: f.name,
-          dataUrl: (await runFilter(img, f.id)) ?? null,
+          dataUrl:
+            (await runFilter(img, f.id, 800, f.needsForeground ? foreground : undefined)) ?? null,
           frameColor: f.frameColor,
         }))
       );

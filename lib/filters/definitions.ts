@@ -1,6 +1,6 @@
 import type { FilterDef } from "./types";
 import { getImageData, putImageData, clamp } from "./utils";
-import { removeBackground } from "@imgly/background-removal";
+import { compositeOnColor, compositeOnImage } from "./background";
 
 /**
  * Factory for a filter definition. Each filter has id, display name,
@@ -10,9 +10,10 @@ function def(
   id: string,
   name: string,
   frameColor: string,
-  apply: FilterDef["apply"]
+  apply: FilterDef["apply"],
+  needsForeground?: boolean
 ): FilterDef {
-  return { id, name, frameColor, apply };
+  return { id, name, frameColor, apply, needsForeground };
 }
 
 /**
@@ -311,29 +312,25 @@ export const filters: FilterDef[] = [
     ctx.putImageData(out, 0, 0);
   }),
 
-  def("pink-bg", "Pink Background", "#ff69b4", async (ctx, w, h) => {
-    // Get current canvas as blob for background removal
-    const canvas = ctx.canvas;
-    const blob = await new Promise<Blob>((resolve) => {
-      canvas.toBlob((b) => resolve(b!), "image/png");
-    });
+  def(
+    "pink-bg",
+    "Pink Background",
+    "#ff69b4",
+    (ctx, w, h, foreground) => {
+      if (!foreground) return;
+      compositeOnColor(ctx, foreground, "#ff69b4", w, h);
+    },
+    true // needsForeground
+  ),
 
-    // Remove background using @imgly/background-removal
-    const resultBlob = await removeBackground(blob);
-
-    // Load the result (foreground with transparency) into an image
-    const url = URL.createObjectURL(resultBlob);
-    const img = new Image();
-    await new Promise<void>((resolve, reject) => {
-      img.onload = () => resolve();
-      img.onerror = reject;
-      img.src = url;
-    });
-    URL.revokeObjectURL(url);
-
-    // Fill with pink background, then draw foreground on top
-    ctx.fillStyle = "#ff69b4";
-    ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(img, 0, 0, w, h);
-  }),
+  def(
+    "bg1",
+    "Cursed BG 1",
+    "#1a1a1a",
+    async (ctx, w, h, foreground) => {
+      if (!foreground) return;
+      await compositeOnImage(ctx, foreground, "/bg1.png", w, h);
+    },
+    true // needsForeground
+  ),
 ];

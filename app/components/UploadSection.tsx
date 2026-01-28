@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 const STORAGE_KEY = "thislooksworse_source";
-const MAX_FILE_SIZE_MB = 10;
+// sessionStorage limit is ~5MB, and base64 adds ~33% overhead
+const MAX_FILE_SIZE_MB = 3;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 
 type DragState = "idle" | "viable" | "rejected" | "too-large";
