@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 const STORAGE_KEY = "thislooksworse_source";
+const MAX_FILE_SIZE_MB = 10;
+const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 
-type DragState = "idle" | "viable" | "rejected";
+type DragState = "idle" | "viable" | "rejected" | "too-large";
 
 function isDraggedImageViable(e: React.DragEvent): boolean {
   const items = e.dataTransfer?.items;
@@ -23,6 +25,10 @@ export function UploadSection() {
 
   function processFile(file: File) {
     if (!file.type.startsWith("image/")) return;
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      setDragState("too-large");
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const dataURL = reader.result as string;
@@ -73,8 +79,9 @@ export function UploadSection() {
     processFile(file);
   }
 
-  const isDragging = dragState !== "idle";
+  const isDragging = dragState !== "idle" && dragState !== "too-large";
   const isRejected = dragState === "rejected";
+  const isTooLarge = dragState === "too-large";
 
   return (
     <div
@@ -103,7 +110,7 @@ export function UploadSection() {
       />
       <span
         className={`inline-flex w-full flex-col items-center gap-3 border border-dashed px-8 py-12 text-center transition ${
-          isRejected
+          isRejected || isTooLarge
             ? "border-red-500 bg-red-50/80 dark:border-red-700 dark:bg-red-950/40"
             : isDragging
               ? "border-zinc-600 bg-zinc-200 dark:border-zinc-400 dark:bg-zinc-700"
@@ -111,7 +118,7 @@ export function UploadSection() {
         }`}
       >
         <span className="flex items-center justify-center" aria-hidden>
-          {isRejected ? (
+          {isRejected || isTooLarge ? (
             <span className="text-4xl">🚫</span>
           ) : (
             <Camera
@@ -123,27 +130,31 @@ export function UploadSection() {
         </span>
         <span
           className={`text-sm font-medium uppercase tracking-wide ${
-            isRejected
+            isRejected || isTooLarge
               ? "text-red-700 dark:text-red-300"
               : "text-zinc-800 dark:text-zinc-200"
           }`}
         >
-          {isRejected
-            ? "Not an image — drop a photo or image file"
-            : isDragging
-              ? "Drop it"
-              : "Drop image or click to upload"}
+          {isTooLarge
+            ? `Image too large — max ${MAX_FILE_SIZE_MB}MB`
+            : isRejected
+              ? "Not an image — drop a photo or image file"
+              : isDragging
+                ? "Drop it"
+                : "Drop image or click to upload"}
         </span>
         <span
           className={`text-xs ${
-            isRejected
+            isRejected || isTooLarge
               ? "text-red-600 dark:text-red-400"
               : "text-zinc-500 dark:text-zinc-400"
           }`}
         >
-          {isRejected
-            ? "PDFs and other files aren’t supported"
-            : "All processing happens in your browser."}
+          {isTooLarge
+            ? "Try a smaller image or compress it first"
+            : isRejected
+              ? "PDFs and other files aren't supported"
+              : `All processing happens in your browser. Max ${MAX_FILE_SIZE_MB}MB.`}
         </span>
       </span>
     </div>

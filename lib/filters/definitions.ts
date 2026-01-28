@@ -1,5 +1,6 @@
 import type { FilterDef } from "./types";
 import { getImageData, putImageData, clamp } from "./utils";
+import { removeBackground } from "@imgly/background-removal";
 
 /**
  * Factory for a filter definition. Each filter has id, display name,
@@ -308,5 +309,31 @@ export const filters: FilterDef[] = [
       }
     }
     ctx.putImageData(out, 0, 0);
+  }),
+
+  def("pink-bg", "Pink Background", "#ff69b4", async (ctx, w, h) => {
+    // Get current canvas as blob for background removal
+    const canvas = ctx.canvas;
+    const blob = await new Promise<Blob>((resolve) => {
+      canvas.toBlob((b) => resolve(b!), "image/png");
+    });
+
+    // Remove background using @imgly/background-removal
+    const resultBlob = await removeBackground(blob);
+
+    // Load the result (foreground with transparency) into an image
+    const url = URL.createObjectURL(resultBlob);
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = reject;
+      img.src = url;
+    });
+    URL.revokeObjectURL(url);
+
+    // Fill with pink background, then draw foreground on top
+    ctx.fillStyle = "#ff69b4";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
   }),
 ];

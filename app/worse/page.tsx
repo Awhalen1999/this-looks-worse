@@ -30,13 +30,15 @@ export default function WorsePage() {
 
     const img = new Image();
     img.crossOrigin = "anonymous";
-    img.onload = () => {
-      const next: Result[] = filters.map((f) => ({
-        id: f.id,
-        name: f.name,
-        dataUrl: runFilter(img, f.id) ?? null,
-        frameColor: f.frameColor,
-      }));
+    img.onload = async () => {
+      const next: Result[] = await Promise.all(
+        filters.map(async (f) => ({
+          id: f.id,
+          name: f.name,
+          dataUrl: (await runFilter(img, f.id)) ?? null,
+          frameColor: f.frameColor,
+        }))
+      );
       setResults(next);
       setLoading(false);
     };

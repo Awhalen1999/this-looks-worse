@@ -13,12 +13,13 @@ export function getFilter(id: string): FilterDef | undefined {
 /**
  * Run a single filter on a source image and return a data URL for display/download.
  * All processing is done in-memory; no server or storage.
+ * Returns a Promise to support async filters (like background removal).
  */
-export function runFilter(
+export async function runFilter(
   source: HTMLImageElement,
   filterId: string,
   maxDim: number = 800
-): string | null {
+): Promise<string | null> {
   const filter = getFilter(filterId);
   if (!filter) return null;
 
@@ -30,6 +31,6 @@ export function runFilter(
   if (!ctx) return null;
 
   ctx.drawImage(source, 0, 0, width, height);
-  filter.apply(ctx, width, height);
+  await filter.apply(ctx, width, height);
   return canvas.toDataURL("image/png");
 }
