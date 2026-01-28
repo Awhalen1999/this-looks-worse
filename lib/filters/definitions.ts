@@ -165,23 +165,68 @@ export const filters: FilterDef[] = [
     ctx.putImageData(out, 0, 0);
   }),
 
+  // Subtle kaleidoscope - only 4 slices, preserves more of original image
+  def("kaleidoscope-soft", "Kaleidoscope Soft", "#7c3aed", (ctx, w, h) => {
+    void w;
+    void h;
+    const cw = ctx.canvas.width;
+    const ch = ctx.canvas.height;
+    const src = ctx.getImageData(0, 0, cw, ch);
+    const out = ctx.createImageData(cw, ch);
+    const cx = cw / 2;
+    const cy = ch / 2;
+    const slices = 4; // Fewer slices = more recognizable
+    for (let y = 0; y < ch; y++) {
+      for (let x = 0; x < cw; x++) {
+        const dx = x - cx;
+        const dy = y - cy;
+        const angle = Math.atan2(dy, dx);
+        const r = Math.sqrt(dx * dx + dy * dy);
+        // Simple angular mirroring
+        let a = ((angle / Math.PI) * slices * 0.5) % 1;
+        if (a < 0) a += 1;
+        if (a > 0.5) a = 1 - a;
+        const baseAngle = (a * 2 * Math.PI) / slices;
+        const sx = Math.round(cx + r * Math.cos(baseAngle));
+        const sy = Math.round(cy + r * Math.sin(baseAngle));
+        const si = (clamp(sy, 0, ch - 1) * cw + clamp(sx, 0, cw - 1)) * 4;
+        const oi = (y * cw + x) * 4;
+        out.data[oi] = src.data[si];
+        out.data[oi + 1] = src.data[si + 1];
+        out.data[oi + 2] = src.data[si + 2];
+        out.data[oi + 3] = src.data[si + 3];
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }),
+
   def("ascii", "ASCII Art", "#0f172a", (ctx, w, h) => {
-    const chars =
-      " .'`^\",:;Il!i><~+_-?][}{1)(|/\\tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+    // Character ramp with more mid-tones for smoother gradients
+    const chars = " .,:-~=+o*#%@";
     const data = getImageData(ctx);
     const d = data.data;
-    const cellW = Math.max(2, Math.floor(w / 120));
-    const cellH = cellW * 2;
+    // Larger cells for cleaner look, with proper aspect ratio for monospace
+    const cols = 80;
+    const cellW = Math.max(4, Math.floor(w / cols));
+    const cellH = Math.floor(cellW * 1.8); // Monospace chars are ~1.8x taller than wide
     const outW = Math.ceil(w / cellW);
     const outH = Math.ceil(h / cellH);
+
+    // Create output canvas at proper size
+    const fontSize = Math.max(8, cellH);
+    const charWidth = fontSize * 0.6;
     const canvas = document.createElement("canvas");
-    canvas.width = outW * (cellW * 0.6);
-    canvas.height = outH * cellH;
+    canvas.width = outW * charWidth;
+    canvas.height = outH * fontSize;
     const octx = canvas.getContext("2d")!;
+
+    // Dark background
     octx.fillStyle = "#0a0a0a";
     octx.fillRect(0, 0, canvas.width, canvas.height);
-    octx.font = `${cellH * 0.9}px monospace`;
+    octx.font = `bold ${fontSize}px "Courier New", monospace`;
+    octx.textBaseline = "top";
     octx.fillStyle = "#e0e0e0";
+
     for (let oy = 0; oy < outH; oy++) {
       for (let ox = 0; ox < outW; ox++) {
         let sum = 0;
@@ -193,12 +238,17 @@ export const filters: FilterDef[] = [
             n++;
           }
         }
-        const lum = n ? sum / n / 255 : 0;
-        const idx = Math.floor((1 - lum) * (chars.length - 1));
+        if (n === 0) continue;
+
+        const lum = sum / n / 255;
+        // Map luminance to character
+        const idx = Math.floor(lum * (chars.length - 1));
         const ch = chars[clamp(idx, 0, chars.length - 1)];
-        octx.fillText(ch, ox * cellW * 0.6, (oy + 1) * cellH);
+
+        octx.fillText(ch, ox * charWidth, oy * fontSize);
       }
     }
+
     ctx.fillStyle = "#0a0a0a";
     ctx.fillRect(0, 0, w, h);
     ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, w, h);
@@ -333,4 +383,61 @@ export const filters: FilterDef[] = [
     },
     true // needsForeground
   ),
+
+  def("triangle", "Triangle", "#2d1b4e", (ctx, w, h) => {
+    // Get the original image data
+    const src = ctx.getImageData(0, 0, w, h);
+    const s = src.data;
+    const out = ctx.createImageData(w, h);
+    const o = out.data;
+
+    // Fill output with background color
+    for (let i = 0; i < o.length; i += 4) {
+      o[i] = 45; // R
+      o[i + 1] = 27; // G
+      o[i + 2] = 78; // B
+      o[i + 3] = 255; // A
+    }
+
+    // Triangle bounds with padding
+    const padding = Math.min(w, h) * 0.05;
+    const topY = padding;
+    const bottomY = h - padding;
+    const triHeight = bottomY - topY;
+
+    // For each row in the triangle, map the full image width to the triangle width at that row
+    for (let y = Math.floor(topY); y < Math.floor(bottomY); y++) {
+      // How far down the triangle are we (0 = top point, 1 = bottom edge)
+      const t = (y - topY) / triHeight;
+
+      // Triangle width at this row (0 at top, full width at bottom)
+      const triWidthAtY = t * (w - padding * 2);
+      const triLeftX = w / 2 - triWidthAtY / 2;
+      const triRightX = w / 2 + triWidthAtY / 2;
+
+      if (triWidthAtY < 1) continue;
+
+      // Map each pixel in this triangle row to the source image
+      for (let x = Math.floor(triLeftX); x < Math.floor(triRightX); x++) {
+        // Normalize x position within this triangle row (0 to 1)
+        const nx = (x - triLeftX) / triWidthAtY;
+        // Normalize y position (0 to 1)
+        const ny = t;
+
+        // Map to source image coordinates
+        const sx = Math.floor(nx * w);
+        const sy = Math.floor(ny * h);
+
+        const si = (clamp(sy, 0, h - 1) * w + clamp(sx, 0, w - 1)) * 4;
+        const oi = (y * w + x) * 4;
+
+        o[oi] = s[si];
+        o[oi + 1] = s[si + 1];
+        o[oi + 2] = s[si + 2];
+        o[oi + 3] = s[si + 3];
+      }
+    }
+
+    ctx.putImageData(out, 0, 0);
+  }),
 ];
