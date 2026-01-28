@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Download } from "lucide-react";
+import { Download, ArrowBigLeft } from "lucide-react";
 import { frames, anyFrameNeedsForeground } from "@/lib/frames";
 import { extractForeground, resizeToFit } from "@/lib/filters";
 
@@ -41,7 +41,7 @@ export default function WorsePage() {
         const { width, height } = resizeToFit(
           img.naturalWidth,
           img.naturalHeight,
-          800
+          800,
         );
         const canvas = document.createElement("canvas");
         canvas.width = width;
@@ -60,10 +60,10 @@ export default function WorsePage() {
           name: frame.name,
           dataUrl: await frame.renderContent(
             img,
-            frame.needsForeground ? foreground : undefined
+            frame.needsForeground ? foreground : undefined,
           ),
           backgroundColor: frame.backgroundColor,
-        }))
+        })),
       );
       setResults(rendered);
       setLoading(false);
@@ -108,11 +108,12 @@ export default function WorsePage() {
 
   return (
     <>
-      {/* Start over — subtle, top left */}
+      {/* Start over — top left, no bg */}
       <Link
         href="/"
-        className="fixed left-4 top-4 z-50 font-mono text-xs text-zinc-700 underline underline-offset-2 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"
+        className="fixed left-4 top-4 z-50 flex items-center gap-2 font-mono text-sm font-medium text-zinc-700 underline underline-offset-2 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"
       >
+        <ArrowBigLeft className="h-5 w-5 shrink-0" strokeWidth={2} />
         Start over
       </Link>
 

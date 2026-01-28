@@ -10,7 +10,7 @@ import { compositeOnColor, compositeOnImage } from "./background";
 function filter(
   id: string,
   apply: Filter["apply"],
-  needsForeground?: boolean
+  needsForeground?: boolean,
 ): Filter {
   return { id, apply, needsForeground };
 }
@@ -269,7 +269,7 @@ export const filters: Filter[] = [
     const cx = w / 2;
     const cy = h / 2;
     const R = Math.sqrt(cx * cx + cy * cy);
-    const strength = 0.4;
+    const strength = 0.75;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const dx = x - cx;
@@ -305,7 +305,77 @@ export const filters: Filter[] = [
       if (!foreground) return;
       compositeOnColor(ctx, foreground, "#ff69b4", w, h);
     },
-    true
+    true,
+  ),
+
+  filter(
+    "void",
+    (ctx, w, h, foreground) => {
+      if (!foreground) return;
+
+      // Pure black background
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, w, h);
+
+      // Draw foreground to temp canvas for warping
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = w;
+      tempCanvas.height = h;
+      const tempCtx = tempCanvas.getContext("2d");
+      if (!tempCtx) return;
+
+      tempCtx.drawImage(foreground, 0, 0, w, h);
+
+      // Apply swirl effect - spiral/vortex distortion
+      const src = getImageData(tempCtx);
+      const s = src.data;
+      const out = tempCtx.createImageData(w, h);
+      const o = out.data;
+      const cx = w / 2;
+      const cy = h / 2;
+      const maxRadius = Math.sqrt(cx * cx + cy * cy);
+      const swirlStrength = 0.4; // How many full rotations at center
+      const pullStrength = 0.15; // Slight pull toward center
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const dx = x - cx;
+          const dy = y - cy;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const oi = (y * w + x) * 4;
+
+          if (dist < 1) {
+            // Center point - sample from center
+            const si = (Math.floor(cy) * w + Math.floor(cx)) * 4;
+            o[oi] = s[si];
+            o[oi + 1] = s[si + 1];
+            o[oi + 2] = s[si + 2];
+            o[oi + 3] = s[si + 3];
+          } else {
+            // Swirl effect - rotate pixels around center
+            const t = dist / maxRadius;
+            // More rotation near center, less at edges
+            const rotation = swirlStrength * (1 - t) * Math.PI * 2;
+            // Slight pull toward center for black hole effect
+            const newDist = dist * (1 - pullStrength * (1 - t * t));
+            const originalAngle = Math.atan2(dy, dx);
+            const newAngle = originalAngle + rotation;
+            const sx = clamp(Math.round(cx + Math.cos(newAngle) * newDist), 0, w - 1);
+            const sy = clamp(Math.round(cy + Math.sin(newAngle) * newDist), 0, h - 1);
+            const si = (sy * w + sx) * 4;
+            o[oi] = s[si];
+            o[oi + 1] = s[si + 1];
+            o[oi + 2] = s[si + 2];
+            o[oi + 3] = s[si + 3];
+          }
+        }
+      }
+      tempCtx.putImageData(out, 0, 0);
+
+      // Draw warped foreground onto black background
+      ctx.drawImage(tempCanvas, 0, 0, w, h);
+    },
+    true,
   ),
 
   filter(
@@ -314,7 +384,70 @@ export const filters: Filter[] = [
       if (!foreground) return;
       await compositeOnImage(ctx, foreground, "/bg1.png", w, h);
     },
-    true
+    true,
+  ),
+
+  filter(
+    "cursed-bg-2",
+    async (ctx, w, h, foreground) => {
+      if (!foreground) return;
+
+      // Load background image
+      const bgImg = new Image();
+      bgImg.src = "/bg2.png";
+      await new Promise<void>((resolve, reject) => {
+        bgImg.onload = () => resolve();
+        bgImg.onerror = reject;
+      });
+      ctx.drawImage(bgImg, 0, 0, w, h);
+
+      // Process foreground: posterize + bend
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = w;
+      tempCanvas.height = h;
+      const tempCtx = tempCanvas.getContext("2d");
+      if (!tempCtx) return;
+
+      // Draw foreground to temp canvas
+      tempCtx.drawImage(foreground, 0, 0, w, h);
+
+      // Apply posterize
+      const levels = 4;
+      const data = getImageData(tempCtx);
+      const d = data.data;
+      for (let i = 0; i < d.length; i += 4) {
+        d[i] = (Math.floor((d[i] / 256) * levels) / (levels - 1)) * 255;
+        d[i + 1] = (Math.floor((d[i + 1] / 256) * levels) / (levels - 1)) * 255;
+        d[i + 2] = (Math.floor((d[i + 2] / 256) * levels) / (levels - 1)) * 255;
+      }
+      putImageData(tempCtx, data);
+
+      // Apply bending/wave effect
+      const src = getImageData(tempCtx);
+      const s = src.data;
+      const out = tempCtx.createImageData(w, h);
+      const o = out.data;
+      const amp = w * 0.04; // Increased amplitude for more waviness
+      const freq = (2 * Math.PI) / (h * 0.5); // More wave cycles
+
+      for (let y = 0; y < h; y++) {
+        const offsetX = Math.round(amp * Math.sin(y * freq));
+        for (let x = 0; x < w; x++) {
+          const sx = clamp(x + offsetX, 0, w - 1);
+          const si = (y * w + sx) * 4;
+          const oi = (y * w + x) * 4;
+          o[oi] = s[si];
+          o[oi + 1] = s[si + 1];
+          o[oi + 2] = s[si + 2];
+          o[oi + 3] = s[si + 3];
+        }
+      }
+      tempCtx.putImageData(out, 0, 0);
+
+      // Composite processed foreground onto background
+      ctx.drawImage(tempCanvas, 0, 0, w, h);
+    },
+    true,
   ),
 
   filter("triangle", (ctx, w, h) => {
@@ -584,7 +717,7 @@ export const filters: Filter[] = [
           sx = clamp(
             Math.round(cx + sign * (stretchedZoneWidth + excess)),
             0,
-            w - 1
+            w - 1,
           );
         }
 
@@ -679,8 +812,16 @@ export const filters: Filter[] = [
         const si2 = (oy * w + ox) * 4;
 
         o[oi] = clamp(Math.round(s[si1] * 0.6 + s[si2] * 0.5), 0, 255);
-        o[oi + 1] = clamp(Math.round(s[si1 + 1] * 0.5 + s[si2 + 1] * 0.6), 0, 255);
-        o[oi + 2] = clamp(Math.round(s[si1 + 2] * 0.7 + s[si2 + 2] * 0.4), 0, 255);
+        o[oi + 1] = clamp(
+          Math.round(s[si1 + 1] * 0.5 + s[si2 + 1] * 0.6),
+          0,
+          255,
+        );
+        o[oi + 2] = clamp(
+          Math.round(s[si1 + 2] * 0.7 + s[si2 + 2] * 0.4),
+          0,
+          255,
+        );
         o[oi + 3] = 255;
       }
     }
@@ -694,10 +835,34 @@ export const filters: Filter[] = [
     const o = out.data;
 
     const ghosts = [
-      { x: Math.round(w * 0.04), y: Math.round(h * 0.025), rMult: 1.0, gMult: 0.4, bMult: 0.2 },
-      { x: Math.round(w * -0.03), y: Math.round(h * 0.04), rMult: 0.3, gMult: 0.9, bMult: 0.4 },
-      { x: Math.round(w * 0.025), y: Math.round(h * -0.03), rMult: 0.2, gMult: 0.5, bMult: 1.0 },
-      { x: Math.round(w * -0.045), y: Math.round(h * -0.015), rMult: 0.7, gMult: 0.7, bMult: 0.3 },
+      {
+        x: Math.round(w * 0.04),
+        y: Math.round(h * 0.025),
+        rMult: 1.0,
+        gMult: 0.4,
+        bMult: 0.2,
+      },
+      {
+        x: Math.round(w * -0.03),
+        y: Math.round(h * 0.04),
+        rMult: 0.3,
+        gMult: 0.9,
+        bMult: 0.4,
+      },
+      {
+        x: Math.round(w * 0.025),
+        y: Math.round(h * -0.03),
+        rMult: 0.2,
+        gMult: 0.5,
+        bMult: 1.0,
+      },
+      {
+        x: Math.round(w * -0.045),
+        y: Math.round(h * -0.015),
+        rMult: 0.7,
+        gMult: 0.7,
+        bMult: 0.3,
+      },
     ];
 
     for (let y = 0; y < h; y++) {
@@ -741,7 +906,7 @@ export const filters: Filter[] = [
 
     const findHexCenter = (
       px: number,
-      py: number
+      py: number,
     ): { cx: number; cy: number; col: number; row: number } => {
       const row = Math.round(py / vertSpacing);
       const isOddRow = row % 2 !== 0;
@@ -800,12 +965,12 @@ export const filters: Filter[] = [
           sx = clamp(
             Math.round(hex.cx + Math.cos(angle) * maxDist * 0.95),
             0,
-            w - 1
+            w - 1,
           );
           sy = clamp(
             Math.round(hex.cy + Math.sin(angle) * maxDist * 0.95),
             0,
-            h - 1
+            h - 1,
           );
         }
 
