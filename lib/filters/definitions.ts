@@ -30,22 +30,6 @@ export const filters: FilterDef[] = [
     putImageData(ctx, new ImageData(d, w, h));
   }),
 
-  def("duotone-blue", "Duotone Blue", "#2563eb", (ctx, w, h) => {
-    void w;
-    void h;
-    const data = getImageData(ctx);
-    const d = data.data;
-    for (let i = 0; i < d.length; i += 4) {
-      const l = (d[i] + d[i + 1] + d[i + 2]) / 3 / 255;
-      const t = l < 0.5 ? l * 2 : 1;
-      d[i] = Math.round(20 + (255 - 20) * (1 - t));
-      d[i + 1] = Math.round(80 + (200 - 80) * (1 - t));
-      d[i + 2] = 220;
-      d[i + 3] = 255;
-    }
-    putImageData(ctx, data);
-  }),
-
   def("duotone-red", "Duotone Red", "#dc2626", (ctx, w, h) => {
     void w;
     void h;
@@ -218,29 +202,111 @@ export const filters: FilterDef[] = [
     ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, w, h);
   }),
 
-  def("glitch-slice", "Glitch Slices", "#06b6d4", (ctx, w, h) => {
-    void w;
-    void h;
-    const data = getImageData(ctx);
-    const d = data.data;
-    const sliceH = 4;
-    const out = new Uint8ClampedArray(d.length);
-    out.set(d);
-    for (let y = 0; y < h; y += sliceH) {
-      const offset = (Math.random() - 0.5) * 20;
-      const dx = Math.round(offset);
-      for (let dy = 0; dy < sliceH && y + dy < h; dy++) {
-        for (let x = 0; x < w; x++) {
-          const sx = clamp(x + dx, 0, w - 1);
-          const si = ((y + dy) * w + sx) * 4;
-          const oi = ((y + dy) * w + x) * 4;
-          out[oi] = d[si];
-          out[oi + 1] = d[si + 1];
-          out[oi + 2] = d[si + 2];
-          out[oi + 3] = d[si + 3];
-        }
+  def("waves", "Waves", "#0d9488", (ctx, w, h) => {
+    const src = getImageData(ctx);
+    const s = src.data;
+    const out = ctx.createImageData(w, h);
+    const o = out.data;
+    const amp = w / 18;
+    const freq = (2 * Math.PI) / (h / 3);
+    for (let y = 0; y < h; y++) {
+      const offX = Math.round(amp * Math.sin(y * freq));
+      for (let x = 0; x < w; x++) {
+        const sx = clamp(x + offX, 0, w - 1);
+        const si = (y * w + sx) * 4;
+        const oi = (y * w + x) * 4;
+        o[oi] = s[si];
+        o[oi + 1] = s[si + 1];
+        o[oi + 2] = s[si + 2];
+        o[oi + 3] = s[si + 3];
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }),
+
+  def("sliding-tiles", "Sliding Tiles", "#ca8a04", (ctx, w, h) => {
+    const nx = 8;
+    const ny = 8;
+    const tileW = w / nx;
+    const tileH = h / ny;
+    const src = getImageData(ctx);
+    const s = src.data;
+    const out = new Uint8ClampedArray(s.length);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const ti = Math.floor(x / tileW);
+        const tj = Math.floor(y / tileH);
+        const dx = ((ti * 7 + tj * 11) % 7 - 3) * Math.floor(tileW * 0.35);
+        const dy = ((ti * 13 + tj * 5) % 7 - 3) * Math.floor(tileH * 0.35);
+        const sx = clamp(x + dx, 0, w - 1);
+        const sy = clamp(y + dy, 0, h - 1);
+        const si = (sy * w + sx) * 4;
+        const oi = (y * w + x) * 4;
+        out[oi] = s[si];
+        out[oi + 1] = s[si + 1];
+        out[oi + 2] = s[si + 2];
+        out[oi + 3] = s[si + 3];
       }
     }
     putImageData(ctx, new ImageData(out, w, h));
+  }),
+
+  def("neon", "Neon", "#ec4899", (ctx, w, h) => {
+    void w;
+    void h;
+    const palette = [[255, 0, 102], [0, 255, 204], [255, 255, 0], [255, 0, 255]];
+    const data = getImageData(ctx);
+    const d = data.data;
+    const levels = palette.length;
+    for (let i = 0; i < d.length; i += 4) {
+      const lum = (d[i] + d[i + 1] + d[i + 2]) / 3 / 255;
+      const bin = Math.min(
+        levels - 1,
+        Math.floor(lum * levels)
+      );
+      const [r, g, b] = palette[bin];
+      d[i] = r;
+      d[i + 1] = g;
+      d[i + 2] = b;
+    }
+    putImageData(ctx, data);
+  }),
+
+  def("fisheye", "Fisheye", "#f97316", (ctx, w, h) => {
+    const src = getImageData(ctx);
+    const s = src.data;
+    const out = ctx.createImageData(w, h);
+    const o = out.data;
+    const cx = w / 2;
+    const cy = h / 2;
+    const R = Math.sqrt(cx * cx + cy * cy);
+    const strength = 0.4;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const dx = x - cx;
+        const dy = y - cy;
+        const r = Math.sqrt(dx * dx + dy * dy);
+        if (r < 1) {
+          const oi = (y * w + x) * 4;
+          const si = (Math.floor(cy) * w + Math.floor(cx)) * 4;
+          o[oi] = s[si];
+          o[oi + 1] = s[si + 1];
+          o[oi + 2] = s[si + 2];
+          o[oi + 3] = s[si + 3];
+        } else {
+          const t = r / R;
+          const rSrc = r * (1 - strength * t * t);
+          const sx = clamp(Math.round(cx + (dx / r) * rSrc), 0, w - 1);
+          const sy = clamp(Math.round(cy + (dy / r) * rSrc), 0, h - 1);
+          const si = (sy * w + sx) * 4;
+          const oi = (y * w + x) * 4;
+          o[oi] = s[si];
+          o[oi + 1] = s[si + 1];
+          o[oi + 2] = s[si + 2];
+          o[oi + 3] = s[si + 3];
+        }
+      }
+    }
+    ctx.putImageData(out, 0, 0);
   }),
 ];

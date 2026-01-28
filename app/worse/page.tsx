@@ -80,12 +80,12 @@ export default function WorsePage() {
 
   return (
     <>
-      {/* Floating back button — fixed top left, pops on any frame */}
+      {/* Start over — subtle, top left */}
       <Link
         href="/"
-        className="fixed left-4 top-4 z-50 border-2 border-zinc-900 bg-white px-4 py-2 font-mono text-sm font-bold uppercase tracking-wide text-zinc-900 shadow-md transition hover:bg-zinc-100 dark:border-zinc-100 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+        className="fixed left-4 top-4 z-50 font-mono text-xs text-zinc-700 underline underline-offset-2 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"
       >
-        ← Go back / Start over
+        Start over
       </Link>
 
       <div className="relative">
@@ -96,9 +96,9 @@ export default function WorsePage() {
             style={{ backgroundColor: frameColor }}
             aria-label={name}
           >
-            {/* Filter name — bottom left of this frame */}
+            {/* Filter name — small text, bottom left, subtle */}
             <div className="absolute bottom-4 left-4">
-              <span className="inline-block border-2 border-zinc-900 bg-white px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wide text-zinc-900 shadow-md dark:border-zinc-100 dark:bg-zinc-900 dark:text-zinc-100">
+              <span className="font-mono text-[11px] text-zinc-600/90 dark:text-zinc-400/90">
                 {name}
               </span>
             </div>
