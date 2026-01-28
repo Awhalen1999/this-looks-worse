@@ -1,5 +1,6 @@
 "use client";
 
+import { Camera } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -101,19 +102,27 @@ export function UploadSection() {
         aria-hidden
       />
       <span
-        className={`inline-flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-12 py-16 text-center transition ${
+        className={`inline-flex w-full flex-col items-center gap-3 border border-dashed px-8 py-12 text-center transition ${
           isRejected
-            ? "border-red-300 bg-red-50/80 dark:border-red-900/60 dark:bg-red-950/40"
+            ? "border-red-500 bg-red-50/80 dark:border-red-700 dark:bg-red-950/40"
             : isDragging
-              ? "border-zinc-500 bg-zinc-200 dark:border-zinc-400 dark:bg-zinc-700"
-              : "border-zinc-300 bg-zinc-50 hover:border-zinc-400 hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-900 dark:hover:border-zinc-500 dark:hover:bg-zinc-800"
+              ? "border-zinc-600 bg-zinc-200 dark:border-zinc-400 dark:bg-zinc-700"
+              : "border-zinc-600 bg-zinc-50 hover:border-zinc-500 hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-900 dark:hover:border-zinc-500 dark:hover:bg-zinc-800"
         }`}
       >
-        <span className="text-5xl" aria-hidden>
-          {isRejected ? "🚫" : "📷"}
+        <span className="flex items-center justify-center" aria-hidden>
+          {isRejected ? (
+            <span className="text-4xl">🚫</span>
+          ) : (
+            <Camera
+              className="h-10 w-10 text-zinc-700 dark:text-zinc-300"
+              strokeWidth={2}
+              aria-hidden
+            />
+          )}
         </span>
         <span
-          className={`text-lg font-medium ${
+          className={`text-sm font-medium uppercase tracking-wide ${
             isRejected
               ? "text-red-700 dark:text-red-300"
               : "text-zinc-800 dark:text-zinc-200"
@@ -123,10 +132,10 @@ export function UploadSection() {
             ? "Not an image — drop a photo or image file"
             : isDragging
               ? "Drop it"
-              : "Drop an image or click to upload"}
+              : "Drop image or click to upload"}
         </span>
         <span
-          className={`text-sm ${
+          className={`text-xs ${
             isRejected
               ? "text-red-600 dark:text-red-400"
               : "text-zinc-500 dark:text-zinc-400"
@@ -134,7 +143,7 @@ export function UploadSection() {
         >
           {isRejected
             ? "PDFs and other files aren’t supported"
-            : "We’ll make it worse. All processing happens in your browser."}
+            : "All processing happens in your browser."}
         </span>
       </span>
     </div>
