@@ -18,8 +18,8 @@ export default function Home() {
         >
           <p className="text-sm leading-relaxed text-zinc-800 dark:text-zinc-300">
             Upload an image. Get a page of 20+ weird, glitchy, intentionally bad
-            .... maybe good versions. Pick your favorites and download. No
-            accounts, no server—all in your browser.
+            .... maybe good versions. Download em if you want. No accounts, no
+            server—all in your browser.
           </p>
         </section>
 
