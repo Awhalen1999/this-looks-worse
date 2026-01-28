@@ -11,7 +11,7 @@ function def(
   name: string,
   frameColor: string,
   apply: FilterDef["apply"],
-  needsForeground?: boolean
+  needsForeground?: boolean,
 ): FilterDef {
   return { id, name, frameColor, apply, needsForeground };
 }
@@ -32,6 +32,7 @@ export const filters: FilterDef[] = [
     putImageData(ctx, new ImageData(d, w, h));
   }),
 
+  // good
   def("duotone-red", "Duotone Red", "#dc2626", (ctx, w, h) => {
     void w;
     void h;
@@ -54,12 +55,9 @@ export const filters: FilterDef[] = [
     const data = getImageData(ctx);
     const d = data.data;
     for (let i = 0; i < d.length; i += 4) {
-      d[i] =
-        (Math.floor((d[i] / 256) * levels) / (levels - 1)) * 255;
-      d[i + 1] =
-        (Math.floor((d[i + 1] / 256) * levels) / (levels - 1)) * 255;
-      d[i + 2] =
-        (Math.floor((d[i + 2] / 256) * levels) / (levels - 1)) * 255;
+      d[i] = (Math.floor((d[i] / 256) * levels) / (levels - 1)) * 255;
+      d[i + 1] = (Math.floor((d[i + 1] / 256) * levels) / (levels - 1)) * 255;
+      d[i + 2] = (Math.floor((d[i + 2] / 256) * levels) / (levels - 1)) * 255;
     }
     putImageData(ctx, data);
   }),
@@ -90,6 +88,7 @@ export const filters: FilterDef[] = [
     putImageData(ctx, data);
   }),
 
+  // good
   def("edge-detect", "Edge Detect", "#64748b", (ctx, w, h) => {
     const data = getImageData(ctx);
     const d = data.data;
@@ -186,7 +185,8 @@ export const filters: FilterDef[] = [
     ctx.putImageData(out, 0, 0);
   }),
 
-  def("ascii", "ASCII Art", "#0f172a", (ctx, w, h) => {
+  // good
+  def("ascii", "ASCII Art", "#0a0a0a", (ctx, w, h) => {
     // Character ramp with more mid-tones for smoother gradients
     const chars = " .,:-~=+o*#%@";
     const data = getImageData(ctx);
@@ -274,8 +274,8 @@ export const filters: FilterDef[] = [
       for (let x = 0; x < w; x++) {
         const ti = Math.floor(x / tileW);
         const tj = Math.floor(y / tileH);
-        const dx = ((ti * 7 + tj * 11) % 7 - 3) * Math.floor(tileW * 0.35);
-        const dy = ((ti * 13 + tj * 5) % 7 - 3) * Math.floor(tileH * 0.35);
+        const dx = (((ti * 7 + tj * 11) % 7) - 3) * Math.floor(tileW * 0.35);
+        const dy = (((ti * 13 + tj * 5) % 7) - 3) * Math.floor(tileH * 0.35);
         const sx = clamp(x + dx, 0, w - 1);
         const sy = clamp(y + dy, 0, h - 1);
         const si = (sy * w + sx) * 4;
@@ -292,16 +292,18 @@ export const filters: FilterDef[] = [
   def("neon", "Neon", "#ec4899", (ctx, w, h) => {
     void w;
     void h;
-    const palette = [[255, 0, 102], [0, 255, 204], [255, 255, 0], [255, 0, 255]];
+    const palette = [
+      [255, 0, 102],
+      [0, 255, 204],
+      [255, 255, 0],
+      [255, 0, 255],
+    ];
     const data = getImageData(ctx);
     const d = data.data;
     const levels = palette.length;
     for (let i = 0; i < d.length; i += 4) {
       const lum = (d[i] + d[i + 1] + d[i + 2]) / 3 / 255;
-      const bin = Math.min(
-        levels - 1,
-        Math.floor(lum * levels)
-      );
+      const bin = Math.min(levels - 1, Math.floor(lum * levels));
       const [r, g, b] = palette[bin];
       d[i] = r;
       d[i + 1] = g;
@@ -310,6 +312,7 @@ export const filters: FilterDef[] = [
     putImageData(ctx, data);
   }),
 
+  // good
   def("fisheye", "Fisheye", "#f97316", (ctx, w, h) => {
     const src = getImageData(ctx);
     const s = src.data;
@@ -348,6 +351,7 @@ export const filters: FilterDef[] = [
     ctx.putImageData(out, 0, 0);
   }),
 
+  // good
   def(
     "pink-bg",
     "Pink Background",
@@ -356,7 +360,7 @@ export const filters: FilterDef[] = [
       if (!foreground) return;
       compositeOnColor(ctx, foreground, "#ff69b4", w, h);
     },
-    true // needsForeground
+    true, // needsForeground
   ),
 
   def(
@@ -367,7 +371,7 @@ export const filters: FilterDef[] = [
       if (!foreground) return;
       await compositeOnImage(ctx, foreground, "/bg1.png", w, h);
     },
-    true // needsForeground
+    true, // needsForeground
   ),
 
   def("triangle", "Triangle", "#2d1b4e", (ctx, w, h) => {
@@ -451,7 +455,8 @@ export const filters: FilterDef[] = [
           // Inside bulge area - extreme magnify
           const t = dist / radius; // 0 at center, 1 at edge
           // Stronger power curve for more dramatic center zoom
-          const scale = Math.pow(t, 2.2) / strength + (1 - 1 / strength) * Math.pow(t, 0.4);
+          const scale =
+            Math.pow(t, 2.2) / strength + (1 - 1 / strength) * Math.pow(t, 0.4);
           sx = clamp(Math.round(cx + dx * scale), 0, w - 1);
           sy = clamp(Math.round(cy + dy * scale), 0, h - 1);
         } else {
@@ -617,7 +622,9 @@ export const filters: FilterDef[] = [
         const dist = Math.sqrt(dx * dx + dy * dy);
         const maxDist = Math.sqrt(cx * cx + cy * cy);
 
-        let r = 0, g = 0, b = 0;
+        let r = 0,
+          g = 0,
+          b = 0;
 
         // Sample along the radial line - blur increases toward edges
         for (let i = 0; i < samples; i++) {
@@ -639,5 +646,4 @@ export const filters: FilterDef[] = [
     }
     ctx.putImageData(out, 0, 0);
   }),
-
 ];
