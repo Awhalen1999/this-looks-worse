@@ -62,32 +62,6 @@ export const filters: FilterDef[] = [
     putImageData(ctx, data);
   }),
 
-  def("pixelate", "Pixelate", "#16a34a", (ctx, w, h) => {
-    const size = Math.max(4, Math.min(w, h) / 32);
-    const data = getImageData(ctx);
-    const d = data.data;
-    const half = Math.floor(size / 2);
-    for (let y = 0; y < h; y += size) {
-      for (let x = 0; x < w; x += size) {
-        const cx = Math.min(x + half, w - 1);
-        const cy = Math.min(y + half, h - 1);
-        const i = (cy * w + cx) * 4;
-        const r = d[i];
-        const g = d[i + 1];
-        const b = d[i + 2];
-        for (let dy = 0; dy < size && y + dy < h; dy++) {
-          for (let dx = 0; dx < size && x + dx < w; dx++) {
-            const j = ((y + dy) * w + (x + dx)) * 4;
-            d[j] = r;
-            d[j + 1] = g;
-            d[j + 2] = b;
-          }
-        }
-      }
-    }
-    putImageData(ctx, data);
-  }),
-
   // good
   def("edge-detect", "Edge Detect", "#64748b", (ctx, w, h) => {
     const data = getImageData(ctx);
@@ -641,6 +615,286 @@ export const filters: FilterDef[] = [
         o[oi] = Math.round(r / samples);
         o[oi + 1] = Math.round(g / samples);
         o[oi + 2] = Math.round(b / samples);
+        o[oi + 3] = 255;
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }),
+
+  // Stretch Middle - stretches just the horizontal middle, making things look wide/fat
+  def("stretch-middle", "Stretch Middle", "#ea580c", (ctx, w, h) => {
+    const src = ctx.getImageData(0, 0, w, h);
+    const s = src.data;
+    const out = ctx.createImageData(w, h);
+    const o = out.data;
+    const cx = w / 2;
+    const stretchZone = w * 0.4; // Middle 40% gets stretched
+    const stretchFactor = 3.0; // How much to stretch
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const oi = (y * w + x) * 4;
+        const dx = x - cx;
+        const absDx = Math.abs(dx);
+
+        let sx: number;
+        if (absDx < stretchZone) {
+          // Inside stretch zone - compress source to stretch output
+          const t = dx / stretchZone; // -1 to 1 in stretch zone
+          const compressed = t / stretchFactor; // Compress the lookup
+          sx = clamp(Math.round(cx + compressed * stretchZone), 0, w - 1);
+        } else {
+          // Outside stretch zone - shift to compensate
+          const sign = dx > 0 ? 1 : -1;
+          const excess = absDx - stretchZone;
+          const stretchedZoneWidth = stretchZone / stretchFactor;
+          sx = clamp(
+            Math.round(cx + sign * (stretchedZoneWidth + excess)),
+            0,
+            w - 1
+          );
+        }
+
+        const si = (y * w + sx) * 4;
+        o[oi] = s[si];
+        o[oi + 1] = s[si + 1];
+        o[oi + 2] = s[si + 2];
+        o[oi + 3] = s[si + 3];
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }),
+
+  // JPEG Artifacts - simulates horrible JPEG compression with blocky artifacts
+  def("jpeg-artifacts", "JPEG Artifacts", "#78716c", (ctx, w, h) => {
+    const data = getImageData(ctx);
+    const d = data.data;
+    const blockSize = 8; // Standard JPEG block size
+
+    // Process in 8x8 blocks like JPEG
+    for (let by = 0; by < h; by += blockSize) {
+      for (let bx = 0; bx < w; bx += blockSize) {
+        // Get average color for the block (simulate heavy quantization)
+        let rSum = 0,
+          gSum = 0,
+          bSum = 0;
+        let count = 0;
+
+        for (let dy = 0; dy < blockSize && by + dy < h; dy++) {
+          for (let dx = 0; dx < blockSize && bx + dx < w; dx++) {
+            const i = ((by + dy) * w + (bx + dx)) * 4;
+            rSum += d[i];
+            gSum += d[i + 1];
+            bSum += d[i + 2];
+            count++;
+          }
+        }
+
+        // Quantize heavily (fewer levels = more blocky)
+        const levels = 8;
+        const avgR =
+          Math.round((rSum / count / 256) * levels) * Math.floor(256 / levels);
+        const avgG =
+          Math.round((gSum / count / 256) * levels) * Math.floor(256 / levels);
+        const avgB =
+          Math.round((bSum / count / 256) * levels) * Math.floor(256 / levels);
+
+        // Fill block with quantized average + some variation for that JPEG look
+        for (let dy = 0; dy < blockSize && by + dy < h; dy++) {
+          for (let dx = 0; dx < blockSize && bx + dx < w; dx++) {
+            const i = ((by + dy) * w + (bx + dx)) * 4;
+            // Add block edge artifacts
+            const edgeFactor =
+              dx === 0 || dy === 0 || dx === blockSize - 1 || dy === blockSize - 1
+                ? 20
+                : 0;
+            d[i] = clamp(avgR + edgeFactor, 0, 255);
+            d[i + 1] = clamp(avgG + edgeFactor, 0, 255);
+            d[i + 2] = clamp(avgB - edgeFactor, 0, 255);
+          }
+        }
+      }
+    }
+
+    // Add color bleeding between blocks
+    const bleed = ctx.createImageData(w, h);
+    const bd = bleed.data;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        const nx = clamp(x + (x % blockSize < 2 ? -2 : 0), 0, w - 1);
+        const ni = (y * w + nx) * 4;
+        bd[i] = Math.round((d[i] + d[ni]) / 2);
+        bd[i + 1] = Math.round((d[i + 1] + d[ni + 1]) / 2);
+        bd[i + 2] = Math.round((d[i + 2] + d[ni + 2]) / 2);
+        bd[i + 3] = 255;
+      }
+    }
+    putImageData(ctx, bleed);
+  }),
+
+  // Double Vision - image layered on itself slightly offset
+  def("double-vision", "Double Vision", "#6366f1", (ctx, w, h) => {
+    const src = ctx.getImageData(0, 0, w, h);
+    const s = src.data;
+    const out = ctx.createImageData(w, h);
+    const o = out.data;
+    const offsetX = Math.round(w * 0.03); // 3% horizontal offset
+    const offsetY = Math.round(h * 0.02); // 2% vertical offset
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const oi = (y * w + x) * 4;
+
+        // Original position
+        const si1 = (y * w + x) * 4;
+
+        // Offset position
+        const ox = clamp(x - offsetX, 0, w - 1);
+        const oy = clamp(y - offsetY, 0, h - 1);
+        const si2 = (oy * w + ox) * 4;
+
+        // Blend with color channel separation for extra wrongness
+        o[oi] = clamp(Math.round(s[si1] * 0.6 + s[si2] * 0.5), 0, 255); // Red from both
+        o[oi + 1] = clamp(Math.round(s[si1 + 1] * 0.5 + s[si2 + 1] * 0.6), 0, 255); // Green
+        o[oi + 2] = clamp(Math.round(s[si1 + 2] * 0.7 + s[si2 + 2] * 0.4), 0, 255); // Blue
+        o[oi + 3] = 255;
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }),
+
+  // Shattered Vision - multiple overlapping copies with wild offsets and color separation
+  def("shattered-vision", "Shattered Vision", "#dc2626", (ctx, w, h) => {
+    const src = ctx.getImageData(0, 0, w, h);
+    const s = src.data;
+    const out = ctx.createImageData(w, h);
+    const o = out.data;
+
+    // Multiple ghost copies with different offsets (toned down slightly)
+    const ghosts = [
+      { x: Math.round(w * 0.04), y: Math.round(h * 0.025), rMult: 1.0, gMult: 0.4, bMult: 0.2 },
+      { x: Math.round(w * -0.03), y: Math.round(h * 0.04), rMult: 0.3, gMult: 0.9, bMult: 0.4 },
+      { x: Math.round(w * 0.025), y: Math.round(h * -0.03), rMult: 0.2, gMult: 0.5, bMult: 1.0 },
+      { x: Math.round(w * -0.045), y: Math.round(h * -0.015), rMult: 0.7, gMult: 0.7, bMult: 0.3 },
+    ];
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const oi = (y * w + x) * 4;
+        let r = 0, g = 0, b = 0;
+
+        // Accumulate all ghost copies
+        for (const ghost of ghosts) {
+          const gx = clamp(x - ghost.x, 0, w - 1);
+          const gy = clamp(y - ghost.y, 0, h - 1);
+          const si = (gy * w + gx) * 4;
+
+          r += s[si] * ghost.rMult;
+          g += s[si + 1] * ghost.gMult;
+          b += s[si + 2] * ghost.bMult;
+        }
+
+        // Normalize and add some extra chaos
+        const numGhosts = ghosts.length;
+        o[oi] = clamp(Math.round(r / numGhosts * 1.5), 0, 255);
+        o[oi + 1] = clamp(Math.round(g / numGhosts * 1.5), 0, 255);
+        o[oi + 2] = clamp(Math.round(b / numGhosts * 1.5), 0, 255);
+        o[oi + 3] = 255;
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }),
+
+  // Dragonfly Eyes - hexagonal compound eye effect with many tiny duplicated facets
+  def("dragonfly-eyes", "Dragonfly Eyes", "#22c55e", (ctx, w, h) => {
+    const src = ctx.getImageData(0, 0, w, h);
+    const s = src.data;
+    const out = ctx.createImageData(w, h);
+    const o = out.data;
+
+    // Hexagon geometry - proper hex grid
+    const hexRadius = Math.max(15, Math.min(w, h) / 16); // Radius of each hexagon
+    const hexWidth = hexRadius * 2;
+    const hexHeight = hexRadius * Math.sqrt(3);
+    const horizSpacing = hexWidth * 0.75; // Horizontal distance between hex centers
+    const vertSpacing = hexHeight; // Vertical distance between hex centers
+
+    // Find nearest hexagon center for any point
+    const findHexCenter = (px: number, py: number): { cx: number; cy: number; col: number; row: number } => {
+      // Approximate row
+      const row = Math.round(py / vertSpacing);
+      const isOddRow = row % 2 !== 0;
+      const rowOffset = isOddRow ? horizSpacing / 2 : 0;
+
+      // Approximate column
+      const col = Math.round((px - rowOffset) / horizSpacing);
+
+      // Get candidate centers (current and neighbors)
+      const candidates: { cx: number; cy: number; col: number; row: number }[] = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const r = row + dr;
+          const c = col + dc;
+          const odd = r % 2 !== 0;
+          const offset = odd ? horizSpacing / 2 : 0;
+          candidates.push({
+            cx: c * horizSpacing + offset,
+            cy: r * vertSpacing,
+            col: c,
+            row: r,
+          });
+        }
+      }
+
+      // Find closest center
+      let closest = candidates[0];
+      let minDist = Infinity;
+      for (const cand of candidates) {
+        const dx = px - cand.cx;
+        const dy = py - cand.cy;
+        const dist = dx * dx + dy * dy;
+        if (dist < minDist) {
+          minDist = dist;
+          closest = cand;
+        }
+      }
+      return closest;
+    };
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const oi = (y * w + x) * 4;
+
+        // Find which hexagon this pixel belongs to
+        const hex = findHexCenter(x, y);
+        const dx = x - hex.cx;
+        const dy = y - hex.cy;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        // Fisheye bulge within the hexagon
+        const maxDist = hexRadius * 0.85;
+        let sx: number, sy: number;
+
+        if (dist < maxDist) {
+          const t = dist / maxDist;
+          const warp = Math.pow(t, 0.5); // Bulge - center magnified
+          sx = clamp(Math.round(hex.cx + dx * warp), 0, w - 1);
+          sy = clamp(Math.round(hex.cy + dy * warp), 0, h - 1);
+        } else {
+          // Outside the main hex area - clamp to edge
+          const angle = Math.atan2(dy, dx);
+          sx = clamp(Math.round(hex.cx + Math.cos(angle) * maxDist * 0.95), 0, w - 1);
+          sy = clamp(Math.round(hex.cy + Math.sin(angle) * maxDist * 0.95), 0, h - 1);
+        }
+
+        const si = (sy * w + sx) * 4;
+
+        // Iridescent color shift based on hex position
+        const hueShift = ((hex.col + hex.row) % 5) * 0.06;
+        o[oi] = clamp(Math.round(s[si] * (1 + hueShift)), 0, 255);
+        o[oi + 1] = clamp(Math.round(s[si + 1] * (1 - hueShift * 0.4)), 0, 255);
+        o[oi + 2] = clamp(Math.round(s[si + 2] * (1 + hueShift * 0.2)), 0, 255);
         o[oi + 3] = 255;
       }
     }
