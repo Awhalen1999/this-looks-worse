@@ -90,20 +90,6 @@ export const filters: FilterDef[] = [
     putImageData(ctx, data);
   }),
 
-  def("solarize", "Solarize", "#f59e0b", (ctx, w, h) => {
-    void w;
-    void h;
-    const data = getImageData(ctx);
-    const d = data.data;
-    const thresh = 128;
-    for (let i = 0; i < d.length; i += 4) {
-      d[i] = d[i] > thresh ? 255 - d[i] : d[i];
-      d[i + 1] = d[i + 1] > thresh ? 255 - d[i + 1] : d[i + 1];
-      d[i + 2] = d[i + 2] > thresh ? 255 - d[i + 2] : d[i + 2];
-    }
-    putImageData(ctx, data);
-  }),
-
   def("edge-detect", "Edge Detect", "#64748b", (ctx, w, h) => {
     const data = getImageData(ctx);
     const d = data.data;
@@ -440,4 +426,218 @@ export const filters: FilterDef[] = [
 
     ctx.putImageData(out, 0, 0);
   }),
+
+  // Bulge - blows up a spot in the center of the image (extreme)
+  def("bulge", "Bulge", "#dc2626", (ctx, w, h) => {
+    const src = ctx.getImageData(0, 0, w, h);
+    const s = src.data;
+    const out = ctx.createImageData(w, h);
+    const o = out.data;
+    const cx = w / 2;
+    const cy = h / 2;
+    const radius = Math.min(w, h) * 0.5; // Larger bulge radius
+    const strength = 5; // Much stronger magnification
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const dx = x - cx;
+        const dy = y - cy;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const oi = (y * w + x) * 4;
+
+        let sx: number, sy: number;
+
+        if (dist < radius) {
+          // Inside bulge area - extreme magnify
+          const t = dist / radius; // 0 at center, 1 at edge
+          // Stronger power curve for more dramatic center zoom
+          const scale = Math.pow(t, 2.2) / strength + (1 - 1 / strength) * Math.pow(t, 0.4);
+          sx = clamp(Math.round(cx + dx * scale), 0, w - 1);
+          sy = clamp(Math.round(cy + dy * scale), 0, h - 1);
+        } else {
+          // Outside bulge - keep original
+          sx = x;
+          sy = y;
+        }
+
+        const si = (sy * w + sx) * 4;
+        o[oi] = s[si];
+        o[oi + 1] = s[si + 1];
+        o[oi + 2] = s[si + 2];
+        o[oi + 3] = s[si + 3];
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }),
+
+  // Deep fried - extreme saturation, contrast, noise, and color shift
+  def("deep-fried", "Deep Fried", "#ff4500", (ctx, w, h) => {
+    const data = getImageData(ctx);
+    const d = data.data;
+
+    // Simple pseudo-random for consistent noise
+    let seed = 12345;
+    const random = () => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    };
+
+    for (let i = 0; i < d.length; i += 4) {
+      let r = d[i];
+      let g = d[i + 1];
+      let b = d[i + 2];
+
+      // Step 1: Extreme contrast (S-curve)
+      const contrast = (v: number) => {
+        const f = (259 * (200 + 255)) / (255 * (259 - 200));
+        return clamp(Math.round(f * (v - 128) + 128), 0, 255);
+      };
+      r = contrast(r);
+      g = contrast(g);
+      b = contrast(b);
+
+      // Step 2: Boost saturation even more
+      const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+      const satBoost = 4.0; // More extreme
+      r = clamp(Math.round(gray + (r - gray) * satBoost), 0, 255);
+      g = clamp(Math.round(gray + (g - gray) * satBoost), 0, 255);
+      b = clamp(Math.round(gray + (b - gray) * satBoost), 0, 255);
+
+      // Step 3: Stronger red/orange shift
+      r = clamp(r + 50, 0, 255);
+      g = clamp(Math.round(g * 0.8), 0, 255);
+      b = clamp(Math.round(b * 0.5), 0, 255);
+
+      // Step 4: More noise
+      const noise = (random() - 0.5) * 90;
+      r = clamp(Math.round(r + noise), 0, 255);
+      g = clamp(Math.round(g + noise), 0, 255);
+      b = clamp(Math.round(b + noise), 0, 255);
+
+      // Step 5: Heavier posterization (fewer levels = more crushed)
+      const levels = 5;
+      r = Math.round(r / (256 / levels)) * (256 / levels);
+      g = Math.round(g / (256 / levels)) * (256 / levels);
+      b = Math.round(b / (256 / levels)) * (256 / levels);
+
+      d[i] = r;
+      d[i + 1] = g;
+      d[i + 2] = b;
+    }
+
+    putImageData(ctx, data);
+
+    // Step 6: Apply aggressive sharpening for that extra crunchy look
+    const sharpened = ctx.getImageData(0, 0, w, h);
+    const sd = sharpened.data;
+    const kernel = [0, -2, 0, -2, 9, -2, 0, -2, 0]; // Stronger sharpen kernel
+
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        for (let c = 0; c < 3; c++) {
+          let sum = 0;
+          for (let ky = -1; ky <= 1; ky++) {
+            for (let kx = -1; kx <= 1; kx++) {
+              const idx = ((y + ky) * w + (x + kx)) * 4 + c;
+              sum += d[idx] * kernel[(ky + 1) * 3 + (kx + 1)];
+            }
+          }
+          sd[(y * w + x) * 4 + c] = clamp(Math.round(sum), 0, 255);
+        }
+        sd[(y * w + x) * 4 + 3] = 255;
+      }
+    }
+
+    ctx.putImageData(sharpened, 0, 0);
+  }),
+
+  // Melt - image drips/melts downward
+  def("melt", "Melt", "#8b5cf6", (ctx, w, h) => {
+    const src = ctx.getImageData(0, 0, w, h);
+    const s = src.data;
+    const out = ctx.createImageData(w, h);
+    const o = out.data;
+
+    // Pseudo-random for consistent drip pattern
+    let seed = 42;
+    const random = () => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    };
+
+    // Generate drip offsets per column
+    const drips: number[] = [];
+    for (let x = 0; x < w; x++) {
+      // Vary drip intensity across the image
+      const wave = Math.sin((x / w) * Math.PI * 4) * 0.5 + 0.5;
+      drips[x] = random() * h * 0.4 * wave;
+    }
+
+    // Smooth the drips
+    for (let i = 0; i < 3; i++) {
+      for (let x = 1; x < w - 1; x++) {
+        drips[x] = (drips[x - 1] + drips[x] * 2 + drips[x + 1]) / 4;
+      }
+    }
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const oi = (y * w + x) * 4;
+        // More drip effect toward bottom
+        const yProgress = y / h;
+        const dripAmount = drips[x] * yProgress * yProgress;
+        const sy = clamp(Math.round(y - dripAmount), 0, h - 1);
+        const si = (sy * w + x) * 4;
+
+        o[oi] = s[si];
+        o[oi + 1] = s[si + 1];
+        o[oi + 2] = s[si + 2];
+        o[oi + 3] = s[si + 3];
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }),
+
+  // Zoom Blur - intense radial blur from center
+  def("zoom-blur", "Zoom Blur", "#0891b2", (ctx, w, h) => {
+    const src = ctx.getImageData(0, 0, w, h);
+    const s = src.data;
+    const out = ctx.createImageData(w, h);
+    const o = out.data;
+    const cx = w / 2;
+    const cy = h / 2;
+    const samples = 35; // More samples for smoother blur
+    const strength = 0.5; // Much stronger blur
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const oi = (y * w + x) * 4;
+        const dx = x - cx;
+        const dy = y - cy;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const maxDist = Math.sqrt(cx * cx + cy * cy);
+
+        let r = 0, g = 0, b = 0;
+
+        // Sample along the radial line - blur increases toward edges
+        for (let i = 0; i < samples; i++) {
+          const t = (i / samples) * strength * (dist / maxDist);
+          const sx = clamp(Math.round(x - dx * t), 0, w - 1);
+          const sy = clamp(Math.round(y - dy * t), 0, h - 1);
+          const si = (sy * w + sx) * 4;
+
+          r += s[si];
+          g += s[si + 1];
+          b += s[si + 2];
+        }
+
+        o[oi] = Math.round(r / samples);
+        o[oi + 1] = Math.round(g / samples);
+        o[oi + 2] = Math.round(b / samples);
+        o[oi + 3] = 255;
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }),
+
 ];
