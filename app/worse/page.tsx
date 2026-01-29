@@ -6,7 +6,7 @@ import { Download, ArrowBigLeft } from "lucide-react";
 import { frames, anyFrameNeedsForeground } from "@/lib/frames";
 import { extractForeground, resizeToFit } from "@/lib/filters";
 
-const STORAGE_KEY = "thislooksworse_source";
+const STORAGE_KEY = "cookedphoto_source";
 
 type RenderedFrame = {
   id: string;
@@ -79,7 +79,7 @@ export default function WorsePage() {
     if (!dataUrl) return;
     const a = document.createElement("a");
     a.href = dataUrl;
-    a.download = `thislooksworse-${name.replace(/\s+/g, "-").toLowerCase()}.png`;
+    a.download = `cookedphoto-${name.replace(/\s+/g, "-").toLowerCase()}.png`;
     a.click();
   }
 

@@ -7,7 +7,7 @@ export default function Home() {
         {/* Header */}
         <header className="border-b border-zinc-800 pb-4 dark:border-zinc-600">
           <h1 className="text-2xl font-bold uppercase tracking-wide text-zinc-900 dark:text-zinc-100">
-            thislooksworse
+            cooked.photo
           </h1>
         </header>
 

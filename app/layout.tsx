@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "thislooksworse.com",
+  title: "cooked.photo",
   description:
     "Upload an image and get 20+ experimental, glitchy, intentionally bad versions. All in your browser—no server, no accounts.",
 };
