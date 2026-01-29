@@ -17,9 +17,9 @@ export default function Home() {
           aria-label="Description"
         >
           <p className="text-sm leading-relaxed text-zinc-300">
-            Upload an image. Get a page of 20+ weird, glitchy, intentionally bad
-            .... maybe good versions. Download em if you want. No accounts, no
-            server—all in your browser.
+            Upload an image. Get a page with 20+ intentionally bad .... maybe
+            good versions. Download em if you want. No accounts, no server, all
+            in the browser.
           </p>
         </section>
 
