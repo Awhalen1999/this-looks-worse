@@ -133,9 +133,7 @@ export default function CookedPage() {
           >
             {/* Frame name — bottom left */}
             <div className="absolute bottom-4 left-4">
-              <span className="font-mono text-[11px] text-zinc-400/90">
-                {name}
-              </span>
+              <span className="font-mono text-xs text-zinc-300">{name}</span>
             </div>
 
             {/* Download button — top right */}
