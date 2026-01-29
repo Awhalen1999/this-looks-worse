@@ -1,6 +1,6 @@
 import type { Filter } from "./types";
 import { getImageData, putImageData, clamp, lerp } from "./utils";
-import { compositeOnColor, compositeOnImage } from "./background";
+import { compositeOnImage } from "./background";
 
 /**
  * Pure filter definitions - just id and apply function.
@@ -169,33 +169,6 @@ export const filters: Filter[] = [
       }
     }
     ctx.putImageData(out, 0, 0);
-  }),
-
-  filter("sliding-tiles", (ctx, w, h) => {
-    const nx = 8;
-    const ny = 8;
-    const tileW = w / nx;
-    const tileH = h / ny;
-    const src = getImageData(ctx);
-    const s = src.data;
-    const out = new Uint8ClampedArray(s.length);
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const ti = Math.floor(x / tileW);
-        const tj = Math.floor(y / tileH);
-        const dx = (((ti * 7 + tj * 11) % 7) - 3) * Math.floor(tileW * 0.35);
-        const dy = (((ti * 13 + tj * 5) % 7) - 3) * Math.floor(tileH * 0.35);
-        const sx = clamp(x + dx, 0, w - 1);
-        const sy = clamp(y + dy, 0, h - 1);
-        const si = (sy * w + sx) * 4;
-        const oi = (y * w + x) * 4;
-        out[oi] = s[si];
-        out[oi + 1] = s[si + 1];
-        out[oi + 2] = s[si + 2];
-        out[oi + 3] = s[si + 3];
-      }
-    }
-    putImageData(ctx, new ImageData(out, w, h));
   }),
 
   filter("neon", (ctx) => {
@@ -836,7 +809,11 @@ export const filters: Filter[] = [
     const radius = 5;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        let r = 0, g = 0, bl = 0, a = 0, count = 0;
+        let r = 0,
+          g = 0,
+          bl = 0,
+          a = 0,
+          count = 0;
         for (let dy = -radius; dy <= radius; dy++) {
           for (let dx = -radius; dx <= radius; dx++) {
             const sx = clamp(x + dx, 0, w - 1);
