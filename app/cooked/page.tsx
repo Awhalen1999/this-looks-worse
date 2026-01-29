@@ -92,10 +92,10 @@ export default function CookedPage() {
   if (error) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-8">
-        <p className="text-zinc-600 dark:text-zinc-400">{error}</p>
+        <p className="text-zinc-400">{error}</p>
         <button
           onClick={handleStartOver}
-          className="rounded-full bg-zinc-900 px-6 py-3 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          className="rounded-full bg-zinc-100 px-6 py-3 text-zinc-900 hover:bg-zinc-200"
         >
           Start over
         </button>
@@ -106,8 +106,8 @@ export default function CookedPage() {
   if (loading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-8">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800 dark:border-zinc-600 dark:border-t-zinc-200" />
-        <p className="text-zinc-600 dark:text-zinc-400">Cooking it…</p>
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-zinc-600 border-t-zinc-200" />
+        <p className="text-zinc-400">Cooking it…</p>
       </div>
     );
   }
@@ -117,7 +117,7 @@ export default function CookedPage() {
       {/* Start over */}
       <Link
         href="/"
-        className="fixed left-4 top-4 z-50 flex items-center gap-2 rounded border border-zinc-800 bg-white/90 px-3 py-2 font-mono text-xs font-medium text-zinc-800 transition hover:bg-white dark:border-zinc-200 dark:bg-zinc-900/90 dark:text-zinc-200 dark:hover:bg-zinc-800"
+        className="fixed left-4 top-4 z-50 flex items-center gap-2 rounded border border-zinc-200 bg-zinc-900/90 px-3 py-2 font-mono text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
       >
         <ArrowBigLeft className="h-4 w-4 shrink-0" strokeWidth={2} />
         Start over
@@ -133,7 +133,7 @@ export default function CookedPage() {
           >
             {/* Frame name — bottom left */}
             <div className="absolute bottom-4 left-4">
-              <span className="font-mono text-[11px] text-zinc-600/90 dark:text-zinc-400/90">
+              <span className="font-mono text-[11px] text-zinc-400/90">
                 {name}
               </span>
             </div>
@@ -144,7 +144,7 @@ export default function CookedPage() {
                 type="button"
                 onClick={() => handleDownload(dataUrl, name)}
                 disabled={!dataUrl}
-                className="flex items-center gap-2 rounded border border-zinc-800 bg-white/90 px-3 py-2 font-mono text-xs font-medium text-zinc-800 transition hover:bg-white disabled:opacity-50 dark:border-zinc-200 dark:bg-zinc-900/90 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                className="flex items-center gap-2 rounded border border-zinc-200 bg-zinc-900/90 px-3 py-2 font-mono text-xs font-medium text-zinc-200 transition hover:bg-zinc-800 disabled:opacity-50"
                 title={`Download ${name}`}
               >
                 <Download className="h-4 w-4" strokeWidth={2} />

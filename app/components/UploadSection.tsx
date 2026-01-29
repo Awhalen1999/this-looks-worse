@@ -145,10 +145,10 @@ export function UploadSection() {
       {globalDragging && (
         <div className="pointer-events-none fixed inset-0 z-50">
           {/* Corner brackets */}
-          <div className="absolute left-4 top-4 h-8 w-8 border-l-2 border-t-2 border-zinc-800 dark:border-zinc-200" />
-          <div className="absolute right-4 top-4 h-8 w-8 border-r-2 border-t-2 border-zinc-800 dark:border-zinc-200" />
-          <div className="absolute bottom-4 left-4 h-8 w-8 border-b-2 border-l-2 border-zinc-800 dark:border-zinc-200" />
-          <div className="absolute bottom-4 right-4 h-8 w-8 border-b-2 border-r-2 border-zinc-800 dark:border-zinc-200" />
+          <div className="absolute left-4 top-4 h-8 w-8 border-l-2 border-t-2 border-zinc-200" />
+          <div className="absolute right-4 top-4 h-8 w-8 border-r-2 border-t-2 border-zinc-200" />
+          <div className="absolute bottom-4 left-4 h-8 w-8 border-b-2 border-l-2 border-zinc-200" />
+          <div className="absolute bottom-4 right-4 h-8 w-8 border-b-2 border-r-2 border-zinc-200" />
         </div>
       )}
 
@@ -179,10 +179,10 @@ export function UploadSection() {
       <span
         className={`inline-flex w-full flex-col items-center gap-3 border border-dashed px-8 py-12 text-center transition ${
           isRejected || isTooLarge
-            ? "border-red-500 bg-red-50/80 dark:border-red-700 dark:bg-red-950/40"
+            ? "border-red-700 bg-red-950/40"
             : isDragging
-              ? "border-zinc-600 bg-zinc-200 dark:border-zinc-400 dark:bg-zinc-700"
-              : "border-zinc-600 bg-zinc-50 hover:border-zinc-500 hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-900 dark:hover:border-zinc-500 dark:hover:bg-zinc-800"
+              ? "border-zinc-400 bg-zinc-700"
+              : "border-zinc-600 bg-zinc-900 hover:border-zinc-500 hover:bg-zinc-800"
         }`}
       >
         <span className="flex items-center justify-center" aria-hidden>
@@ -190,7 +190,7 @@ export function UploadSection() {
             <span className="text-4xl">🚫</span>
           ) : (
             <Camera
-              className="h-10 w-10 text-zinc-700 dark:text-zinc-300"
+              className="h-10 w-10 text-zinc-300"
               strokeWidth={2}
               aria-hidden
             />
@@ -199,8 +199,8 @@ export function UploadSection() {
         <span
           className={`text-sm font-medium uppercase tracking-wide ${
             isRejected || isTooLarge
-              ? "text-red-700 dark:text-red-300"
-              : "text-zinc-800 dark:text-zinc-200"
+              ? "text-red-300"
+              : "text-zinc-200"
           }`}
         >
           {isTooLarge
@@ -214,8 +214,8 @@ export function UploadSection() {
         <span
           className={`text-xs ${
             isRejected || isTooLarge
-              ? "text-red-600 dark:text-red-400"
-              : "text-zinc-500 dark:text-zinc-400"
+              ? "text-red-400"
+              : "text-zinc-400"
           }`}
         >
           {isTooLarge
