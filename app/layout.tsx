@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "cooked.photo",
   description:
-    "Upload an image and get 20+ experimental, glitchy, intentionally bad versions. All in your browser—no server, no accounts.",
+    "Upload an image. Get a page of 20+ intentionally bad (maybe good) versions. Download what you like. No accounts, no server—all in your browser.",
 };
 
 export default function RootLayout({
