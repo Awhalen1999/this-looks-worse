@@ -538,7 +538,7 @@ export const filters: Filter[] = [
     const data = getImageData(ctx);
     const d = data.data;
 
-    let seed = 12345;
+    let seed = (Math.random() * 0x7fffffff) | 0;
     const random = () => {
       seed = (seed * 1103515245 + 12345) & 0x7fffffff;
       return seed / 0x7fffffff;
@@ -613,7 +613,7 @@ export const filters: Filter[] = [
     const out = ctx.createImageData(w, h);
     const o = out.data;
 
-    let seed = 42;
+    let seed = (Math.random() * 0x7fffffff) | 0;
     const random = () => {
       seed = (seed * 1103515245 + 12345) & 0x7fffffff;
       return seed / 0x7fffffff;

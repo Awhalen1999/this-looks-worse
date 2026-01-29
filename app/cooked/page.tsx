@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Download, ArrowBigLeft } from "lucide-react";
 import { frames, anyFrameNeedsForeground } from "@/lib/frames";
 import { extractForeground, resizeToFit } from "@/lib/filters";
-
-const STORAGE_KEY = "cookedphoto_source";
+import { STORAGE_KEY } from "@/lib/upload";
 
 type RenderedFrame = {
   id: string;
@@ -15,10 +15,16 @@ type RenderedFrame = {
   backgroundColor: string;
 };
 
-export default function WorsePage() {
+export default function CookedPage() {
+  const router = useRouter();
   const [results, setResults] = useState<RenderedFrame[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  function handleStartOver() {
+    sessionStorage.removeItem(STORAGE_KEY);
+    router.push("/");
+  }
 
   useEffect(() => {
     if (typeof sessionStorage === "undefined") return;
@@ -87,12 +93,12 @@ export default function WorsePage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-8">
         <p className="text-zinc-600 dark:text-zinc-400">{error}</p>
-        <Link
-          href="/"
+        <button
+          onClick={handleStartOver}
           className="rounded-full bg-zinc-900 px-6 py-3 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
         >
           Start over
-        </Link>
+        </button>
       </div>
     );
   }
@@ -101,7 +107,7 @@ export default function WorsePage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-8">
         <div className="h-10 w-10 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800 dark:border-zinc-600 dark:border-t-zinc-200" />
-        <p className="text-zinc-600 dark:text-zinc-400">Making it worse…</p>
+        <p className="text-zinc-600 dark:text-zinc-400">Cooking it…</p>
       </div>
     );
   }

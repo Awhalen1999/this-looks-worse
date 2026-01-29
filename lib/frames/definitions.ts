@@ -41,8 +41,19 @@ function pictureFrame(
 
       const img = new Image();
       img.src = dataUrl;
-      await new Promise<void>((resolve) => {
-        img.onload = () => resolve();
+      await new Promise<void>((resolve, reject) => {
+        const timeout = setTimeout(
+          () => reject(new Error("Image load timeout")),
+          10000
+        );
+        img.onload = () => {
+          clearTimeout(timeout);
+          resolve();
+        };
+        img.onerror = () => {
+          clearTimeout(timeout);
+          reject(new Error("Failed to load image"));
+        };
       });
 
       const { width, height } = resizeToFit(
@@ -120,8 +131,19 @@ function crtTvFrame(
 
       const img = new Image();
       img.src = dataUrl;
-      await new Promise<void>((resolve) => {
-        img.onload = () => resolve();
+      await new Promise<void>((resolve, reject) => {
+        const timeout = setTimeout(
+          () => reject(new Error("Image load timeout")),
+          10000
+        );
+        img.onload = () => {
+          clearTimeout(timeout);
+          resolve();
+        };
+        img.onerror = () => {
+          clearTimeout(timeout);
+          reject(new Error("Failed to load image"));
+        };
       });
 
       const { width, height } = resizeToFit(
@@ -262,8 +284,19 @@ function voidFrame(
 
       const img = new Image();
       img.src = dataUrl;
-      await new Promise<void>((resolve) => {
-        img.onload = () => resolve();
+      await new Promise<void>((resolve, reject) => {
+        const timeout = setTimeout(
+          () => reject(new Error("Image load timeout")),
+          10000
+        );
+        img.onload = () => {
+          clearTimeout(timeout);
+          resolve();
+        };
+        img.onerror = () => {
+          clearTimeout(timeout);
+          reject(new Error("Failed to load image"));
+        };
       });
 
       const { width, height } = resizeToFit(

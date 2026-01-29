@@ -2,44 +2,98 @@
 
 import { Camera } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-
-const STORAGE_KEY = "cookedphoto_source";
-// sessionStorage limit is ~5MB, and base64 adds ~33% overhead
-const MAX_FILE_SIZE_MB = 3;
-const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+import { useRef, useState, useEffect, useCallback } from "react";
+import {
+  STORAGE_KEY,
+  MAX_FILE_SIZE_MB,
+  MAX_FILE_SIZE_BYTES,
+  isDroppableImage,
+  hasDraggedFiles,
+} from "@/lib/upload";
 
 type DragState = "idle" | "viable" | "rejected" | "too-large";
-
-function isDraggedImageViable(e: React.DragEvent): boolean {
-  const items = e.dataTransfer?.items;
-  if (!items?.length) return false;
-  const files = Array.from(items).filter((i) => i.kind === "file");
-  if (!files.length) return false;
-  return files.some((f) => f.type.startsWith("image/"));
-}
 
 export function UploadSection() {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const readerRef = useRef<FileReader | null>(null);
   const [dragState, setDragState] = useState<DragState>("idle");
+  const [globalDragging, setGlobalDragging] = useState(false);
+  const dragCounterRef = useRef(0);
 
-  function processFile(file: File) {
-    if (!file.type.startsWith("image/")) return;
-    if (file.size > MAX_FILE_SIZE_BYTES) {
-      setDragState("too-large");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataURL = reader.result as string;
-      if (typeof sessionStorage !== "undefined") {
-        sessionStorage.setItem(STORAGE_KEY, dataURL);
-        router.push("/cooked");
+  const processFile = useCallback(
+    (file: File) => {
+      if (!file.type.startsWith("image/")) return;
+      if (file.size > MAX_FILE_SIZE_BYTES) {
+        setDragState("too-large");
+        return;
+      }
+
+      // Abort any previous read operation
+      if (readerRef.current) {
+        readerRef.current.abort();
+      }
+
+      const reader = new FileReader();
+      readerRef.current = reader;
+
+      reader.onload = () => {
+        const dataURL = reader.result as string;
+        if (typeof sessionStorage !== "undefined") {
+          sessionStorage.setItem(STORAGE_KEY, dataURL);
+          router.push("/cooked");
+        }
+      };
+      reader.readAsDataURL(file);
+    },
+    [router],
+  );
+
+  // Global window drag detection
+  useEffect(() => {
+    const handleDragEnter = (e: DragEvent) => {
+      e.preventDefault();
+      dragCounterRef.current++;
+      if (isDroppableImage(e)) {
+        setGlobalDragging(true);
       }
     };
-    reader.readAsDataURL(file);
-  }
+
+    const handleDragLeave = (e: DragEvent) => {
+      e.preventDefault();
+      dragCounterRef.current--;
+      if (dragCounterRef.current === 0) {
+        setGlobalDragging(false);
+      }
+    };
+
+    const handleDragOver = (e: DragEvent) => {
+      e.preventDefault();
+    };
+
+    const handleDrop = (e: DragEvent) => {
+      e.preventDefault();
+      dragCounterRef.current = 0;
+      setGlobalDragging(false);
+
+      const file = e.dataTransfer?.files?.[0];
+      if (file && isDroppableImage(e)) {
+        processFile(file);
+      }
+    };
+
+    window.addEventListener("dragenter", handleDragEnter);
+    window.addEventListener("dragleave", handleDragLeave);
+    window.addEventListener("dragover", handleDragOver);
+    window.addEventListener("drop", handleDrop);
+
+    return () => {
+      window.removeEventListener("dragenter", handleDragEnter);
+      window.removeEventListener("dragleave", handleDragLeave);
+      window.removeEventListener("dragover", handleDragOver);
+      window.removeEventListener("drop", handleDrop);
+    };
+  }, [processFile]);
 
   function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -51,15 +105,15 @@ export function UploadSection() {
   function handleDragOver(e: React.DragEvent) {
     e.preventDefault();
     e.stopPropagation();
-    if (e.dataTransfer.types.includes("Files")) {
-      setDragState(isDraggedImageViable(e) ? "viable" : "rejected");
+    if (hasDraggedFiles(e)) {
+      setDragState(isDroppableImage(e) ? "viable" : "rejected");
     }
   }
 
   function handleDragEnter(e: React.DragEvent) {
     e.preventDefault();
-    if (e.dataTransfer.types.includes("Files")) {
-      setDragState(isDraggedImageViable(e) ? "viable" : "rejected");
+    if (hasDraggedFiles(e)) {
+      setDragState(isDroppableImage(e) ? "viable" : "rejected");
     } else {
       setDragState("idle");
     }
@@ -80,27 +134,40 @@ export function UploadSection() {
     processFile(file);
   }
 
-  const isDragging = dragState !== "idle" && dragState !== "too-large";
+  const isDragging =
+    globalDragging || (dragState !== "idle" && dragState !== "too-large");
   const isRejected = dragState === "rejected";
   const isTooLarge = dragState === "too-large";
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      className="cursor-pointer outline-none"
-      onDragOver={handleDragOver}
-      onDragEnter={handleDragEnter}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
-      onClick={() => inputRef.current?.click()}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          inputRef.current?.click();
-        }
-      }}
-    >
+    <>
+      {/* Global drag overlay with corner indicators */}
+      {globalDragging && (
+        <div className="pointer-events-none fixed inset-0 z-50">
+          {/* Corner brackets */}
+          <div className="absolute left-4 top-4 h-8 w-8 border-l-2 border-t-2 border-zinc-800 dark:border-zinc-200" />
+          <div className="absolute right-4 top-4 h-8 w-8 border-r-2 border-t-2 border-zinc-800 dark:border-zinc-200" />
+          <div className="absolute bottom-4 left-4 h-8 w-8 border-b-2 border-l-2 border-zinc-800 dark:border-zinc-200" />
+          <div className="absolute bottom-4 right-4 h-8 w-8 border-b-2 border-r-2 border-zinc-800 dark:border-zinc-200" />
+        </div>
+      )}
+
+      <div
+        role="button"
+        tabIndex={0}
+        className="cursor-pointer outline-none"
+        onDragOver={handleDragOver}
+        onDragEnter={handleDragEnter}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        onClick={() => inputRef.current?.click()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            inputRef.current?.click();
+          }
+        }}
+      >
       <input
         ref={inputRef}
         type="file"
@@ -158,6 +225,7 @@ export function UploadSection() {
               : `All processing happens in your browser. Max ${MAX_FILE_SIZE_MB}MB.`}
         </span>
       </span>
-    </div>
+      </div>
+    </>
   );
 }

@@ -7,8 +7,11 @@ import { removeBackground } from "@imgly/background-removal";
 export async function extractForeground(
   canvas: HTMLCanvasElement
 ): Promise<ImageBitmap> {
-  const blob = await new Promise<Blob>((resolve) => {
-    canvas.toBlob((b) => resolve(b!), "image/png");
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((b) => {
+      if (!b) reject(new Error("Failed to create blob from canvas"));
+      else resolve(b);
+    }, "image/png");
   });
 
   const resultBlob = await removeBackground(blob);
@@ -44,8 +47,18 @@ export async function compositeOnImage(
   const bgImg = new Image();
   bgImg.src = bgUrl;
   await new Promise<void>((resolve, reject) => {
-    bgImg.onload = () => resolve();
-    bgImg.onerror = reject;
+    const timeout = setTimeout(
+      () => reject(new Error("Background image load timeout")),
+      10000
+    );
+    bgImg.onload = () => {
+      clearTimeout(timeout);
+      resolve();
+    };
+    bgImg.onerror = () => {
+      clearTimeout(timeout);
+      reject(new Error("Failed to load background image"));
+    };
   });
   ctx.drawImage(bgImg, 0, 0, width, height);
   ctx.drawImage(foreground, 0, 0, width, height);
