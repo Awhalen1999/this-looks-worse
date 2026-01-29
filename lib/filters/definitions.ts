@@ -1,5 +1,5 @@
 import type { Filter } from "./types";
-import { getImageData, putImageData, clamp } from "./utils";
+import { getImageData, putImageData, clamp, lerp } from "./utils";
 import { compositeOnColor, compositeOnImage } from "./background";
 
 /**
@@ -77,37 +77,6 @@ export const filters: Filter[] = [
     const cx = cw / 2;
     const cy = ch / 2;
     const slices = 6;
-    for (let y = 0; y < ch; y++) {
-      for (let x = 0; x < cw; x++) {
-        const dx = x - cx;
-        const dy = y - cy;
-        const angle = Math.atan2(dy, dx);
-        const r = Math.sqrt(dx * dx + dy * dy);
-        let a = ((angle / Math.PI) * slices * 0.5) % 1;
-        if (a < 0) a += 1;
-        if (a > 0.5) a = 1 - a;
-        const baseAngle = (a * 2 * Math.PI) / slices;
-        const sx = Math.round(cx + r * Math.cos(baseAngle));
-        const sy = Math.round(cy + r * Math.sin(baseAngle));
-        const si = (clamp(sy, 0, ch - 1) * cw + clamp(sx, 0, cw - 1)) * 4;
-        const oi = (y * cw + x) * 4;
-        out.data[oi] = src.data[si];
-        out.data[oi + 1] = src.data[si + 1];
-        out.data[oi + 2] = src.data[si + 2];
-        out.data[oi + 3] = src.data[si + 3];
-      }
-    }
-    ctx.putImageData(out, 0, 0);
-  }),
-
-  filter("kaleidoscope-soft", (ctx) => {
-    const cw = ctx.canvas.width;
-    const ch = ctx.canvas.height;
-    const src = ctx.getImageData(0, 0, cw, ch);
-    const out = ctx.createImageData(cw, ch);
-    const cx = cw / 2;
-    const cy = ch / 2;
-    const slices = 4;
     for (let y = 0; y < ch; y++) {
       for (let x = 0; x < cw; x++) {
         const dx = x - cx;
@@ -755,6 +724,158 @@ export const filters: Filter[] = [
         o[oi + 1] = s[si + 1];
         o[oi + 2] = s[si + 2];
         o[oi + 3] = s[si + 3];
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }),
+
+  filter("mirror", (ctx, w, h) => {
+    const src = ctx.getImageData(0, 0, w, h);
+    const s = src.data;
+    const out = ctx.createImageData(w, h);
+    const o = out.data;
+    const midX = w / 2;
+    const midY = h / 2;
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const sx = x < midX ? x : w - 1 - x;
+        const sy = y < midY ? y : h - 1 - y;
+        const si = (sy * w + sx) * 4;
+        const oi = (y * w + x) * 4;
+        o[oi] = s[si];
+        o[oi + 1] = s[si + 1];
+        o[oi + 2] = s[si + 2];
+        o[oi + 3] = s[si + 3];
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }),
+
+  filter("perspective", (ctx, w, h) => {
+    const src = ctx.getImageData(0, 0, w, h);
+    const s = src.data;
+    const out = ctx.createImageData(w, h);
+    const o = out.data;
+    const cx = w / 2;
+    const scaleTop = 0.35; // top edge appears narrower (receding) — more intense
+
+    for (let y = 0; y < h; y++) {
+      const t = y / h;
+      const scale = scaleTop + (1 - scaleTop) * t;
+      for (let x = 0; x < w; x++) {
+        const sx = cx + (x - cx) * scale;
+        const sy = y;
+        const oi = (y * w + x) * 4;
+
+        const x0 = Math.floor(sx);
+        const y0 = Math.floor(sy);
+        const x1 = clamp(x0 + 1, 0, w - 1);
+        const y1 = clamp(y0 + 1, 0, h - 1);
+        const fx = sx - x0;
+        const fy = sy - y0;
+        const x0c = clamp(x0, 0, w - 1);
+
+        const i00 = (y0 * w + x0c) * 4;
+        const i10 = (y0 * w + x1) * 4;
+        const i01 = (y1 * w + x0c) * 4;
+        const i11 = (y1 * w + x1) * 4;
+
+        for (let c = 0; c < 4; c++) {
+          const v00 = s[i00 + c];
+          const v10 = s[i10 + c];
+          const v01 = s[i01 + c];
+          const v11 = s[i11 + c];
+          const v0 = lerp(v00, v10, fx);
+          const v1 = lerp(v01, v11, fx);
+          o[oi + c] = Math.round(lerp(v0, v1, fy));
+        }
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }),
+
+  filter("mirror-horizontal", (ctx, w, h) => {
+    const src = ctx.getImageData(0, 0, w, h);
+    const s = src.data;
+    const out = ctx.createImageData(w, h);
+    const o = out.data;
+    const midX = w / 2;
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const sx = x < midX ? x : w - 1 - x;
+        const si = (y * w + sx) * 4;
+        const oi = (y * w + x) * 4;
+        o[oi] = s[si];
+        o[oi + 1] = s[si + 1];
+        o[oi + 2] = s[si + 2];
+        o[oi + 3] = s[si + 3];
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }),
+
+  filter("drunk", (ctx, w, h) => {
+    const src = ctx.getImageData(0, 0, w, h);
+    const s = src.data;
+
+    // 1. Yellow tint
+    const tinted = ctx.createImageData(w, h);
+    const t = tinted.data;
+    for (let i = 0; i < s.length; i += 4) {
+      t[i] = clamp(Math.round(s[i] * 1.18), 0, 255);
+      t[i + 1] = clamp(Math.round(s[i + 1] * 1.12), 0, 255);
+      t[i + 2] = clamp(Math.round(s[i + 2] * 0.65), 0, 255);
+      t[i + 3] = s[i + 3];
+    }
+
+    // 2. Box blur (radius 5 = 11x11 kernel)
+    const blurred = ctx.createImageData(w, h);
+    const b = blurred.data;
+    const radius = 5;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let r = 0, g = 0, bl = 0, a = 0, count = 0;
+        for (let dy = -radius; dy <= radius; dy++) {
+          for (let dx = -radius; dx <= radius; dx++) {
+            const sx = clamp(x + dx, 0, w - 1);
+            const sy = clamp(y + dy, 0, h - 1);
+            const i = (sy * w + sx) * 4;
+            r += t[i];
+            g += t[i + 1];
+            bl += t[i + 2];
+            a += t[i + 3];
+            count++;
+          }
+        }
+        const oi = (y * w + x) * 4;
+        b[oi] = Math.round(r / count);
+        b[oi + 1] = Math.round(g / count);
+        b[oi + 2] = Math.round(bl / count);
+        b[oi + 3] = Math.round(a / count);
+      }
+    }
+
+    // 3. Slight wave displacement
+    const out = ctx.createImageData(w, h);
+    const o = out.data;
+    const ampX = w / 45;
+    const ampY = h / 60;
+    const freqX = (2 * Math.PI) / (h / 2.5);
+    const freqY = (2 * Math.PI) / (w / 2.5);
+    for (let y = 0; y < h; y++) {
+      const offX = Math.round(ampX * Math.sin(y * freqX));
+      for (let x = 0; x < w; x++) {
+        const offY = Math.round(ampY * Math.sin(x * freqY));
+        const sx = clamp(x + offX, 0, w - 1);
+        const sy = clamp(y + offY, 0, h - 1);
+        const si = (sy * w + sx) * 4;
+        const oi = (y * w + x) * 4;
+        o[oi] = b[si];
+        o[oi + 1] = b[si + 1];
+        o[oi + 2] = b[si + 2];
+        o[oi + 3] = b[si + 3];
       }
     }
     ctx.putImageData(out, 0, 0);
