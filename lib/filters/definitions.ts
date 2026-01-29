@@ -16,17 +16,6 @@ function filter(
 }
 
 export const filters: Filter[] = [
-  filter("invert", (ctx, w, h) => {
-    const data = getImageData(ctx);
-    const d = data.data;
-    for (let i = 0; i < d.length; i += 4) {
-      d[i] = 255 - d[i];
-      d[i + 1] = 255 - d[i + 1];
-      d[i + 2] = 255 - d[i + 2];
-    }
-    putImageData(ctx, new ImageData(d, w, h));
-  }),
-
   filter("duotone-red", (ctx) => {
     const data = getImageData(ctx);
     const d = data.data;
@@ -360,8 +349,16 @@ export const filters: Filter[] = [
             const newDist = dist * (1 - pullStrength * (1 - t * t));
             const originalAngle = Math.atan2(dy, dx);
             const newAngle = originalAngle + rotation;
-            const sx = clamp(Math.round(cx + Math.cos(newAngle) * newDist), 0, w - 1);
-            const sy = clamp(Math.round(cy + Math.sin(newAngle) * newDist), 0, h - 1);
+            const sx = clamp(
+              Math.round(cx + Math.cos(newAngle) * newDist),
+              0,
+              w - 1,
+            );
+            const sy = clamp(
+              Math.round(cy + Math.sin(newAngle) * newDist),
+              0,
+              h - 1,
+            );
             const si = (sy * w + sx) * 4;
             o[oi] = s[si];
             o[oi + 1] = s[si + 1];
