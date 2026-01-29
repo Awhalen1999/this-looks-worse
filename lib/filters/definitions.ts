@@ -535,6 +535,17 @@ export const filters: Filter[] = [
     }
 
     ctx.putImageData(sharpened, 0, 0);
+
+    // Apply posterize (same as trippy filter)
+    const levels = 4;
+    const posterizeData = getImageData(ctx);
+    const pd = posterizeData.data;
+    for (let i = 0; i < pd.length; i += 4) {
+      pd[i] = (Math.floor((pd[i] / 256) * levels) / (levels - 1)) * 255;
+      pd[i + 1] = (Math.floor((pd[i + 1] / 256) * levels) / (levels - 1)) * 255;
+      pd[i + 2] = (Math.floor((pd[i + 2] / 256) * levels) / (levels - 1)) * 255;
+    }
+    putImageData(ctx, posterizeData);
   }),
 
   filter("melt", (ctx, w, h) => {
