@@ -28,14 +28,18 @@ export default function Home() {
           <UploadSection />
         </section>
 
-        {/* Video square — placeholder for later */}
-        <section
-          className="mt-6 flex aspect-video w-full items-center justify-center border border-zinc-600 bg-zinc-900/30"
-          aria-label="Video"
-        >
-          <span className="text-xs uppercase tracking-wider text-zinc-500">
-            Video
-          </span>
+        {/* Demo video */}
+        <section className="mt-6" aria-label="Demo video">
+          <video
+            className="w-full border border-zinc-600"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+          >
+            <source src="/demo.mp4" type="video/mp4" />
+          </video>
         </section>
       </main>
     </div>
