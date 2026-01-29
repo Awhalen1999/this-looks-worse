@@ -114,12 +114,12 @@ export default function CookedPage() {
 
   return (
     <>
-      {/* Start over — top left, no bg */}
+      {/* Start over */}
       <Link
         href="/"
-        className="fixed left-4 top-4 z-50 flex items-center gap-2 font-mono text-sm font-medium text-zinc-700 underline underline-offset-2 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"
+        className="fixed left-4 top-4 z-50 flex items-center gap-2 rounded border border-zinc-800 bg-white/90 px-3 py-2 font-mono text-xs font-medium text-zinc-800 transition hover:bg-white dark:border-zinc-200 dark:bg-zinc-900/90 dark:text-zinc-200 dark:hover:bg-zinc-800"
       >
-        <ArrowBigLeft className="h-5 w-5 shrink-0" strokeWidth={2} />
+        <ArrowBigLeft className="h-4 w-4 shrink-0" strokeWidth={2} />
         Start over
       </Link>
 

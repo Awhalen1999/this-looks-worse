@@ -44,7 +44,7 @@ function pictureFrame(
       await new Promise<void>((resolve, reject) => {
         const timeout = setTimeout(
           () => reject(new Error("Image load timeout")),
-          10000
+          10000,
         );
         img.onload = () => {
           clearTimeout(timeout);
@@ -134,7 +134,7 @@ function crtTvFrame(
       await new Promise<void>((resolve, reject) => {
         const timeout = setTimeout(
           () => reject(new Error("Image load timeout")),
-          10000
+          10000,
         );
         img.onload = () => {
           clearTimeout(timeout);
@@ -287,7 +287,7 @@ function voidFrame(
       await new Promise<void>((resolve, reject) => {
         const timeout = setTimeout(
           () => reject(new Error("Image load timeout")),
-          10000
+          10000,
         );
         img.onload = () => {
           clearTimeout(timeout);
@@ -356,22 +356,22 @@ const frameDefinitions: Frame[] = [
   filterFrame("kaleidoscope", "Kaleidoscope", "#db2777"),
   filterFrame("kaleidoscope-soft", "Kaleidoscope Soft", "#5c4033"),
   filterFrame("ascii", "ASCII Art", "#0a0a0a"),
-  filterFrame("waves", "Waves", "#FFFCE9"),
+  filterFrame("waves", "Waves", "#FFD58C"),
   filterFrame("sliding-tiles", "Sliding Tiles", "#ca8a04"),
   filterFrame("neon", "Neon", "#BB00D4"),
   filterFrame("fisheye", "Fisheye", "#f97316"),
   filterFrame("pink-bg", "Pink Background", "#ff69b4"),
   filterFrame("cursed-bg", "Cursed BG", "#1a1a1a"),
-  filterFrame("cursed-bg-2", "Cursed BG 2", "#1a1a1a"),
+  filterFrame("cursed-bg-2", "Cursed BG 2", "#2E001F"),
   voidFrame("void", "Void", "#000000"),
   filterFrame("triangle", "Triangle", "#2d1b4e"),
   filterFrame("bulge", "Bulge", "#1A5328"),
-  filterFrame("deep-fried", "Deep Fried", "#D7FF6A"),
+  filterFrame("deep-fried", "Deep Fried", "#C1FF18"),
   filterFrame("zoom-blur", "Zoom Blur", "#0891b2"),
   filterFrame("stretch-middle", "Stretch Middle", "#ff4500"),
   filterFrame("jpeg-artifacts", "JPEG Artifacts", "#78716c"),
   filterFrame("double-vision", "Double Vision", "#6366f1"),
-  filterFrame("shattered-vision", "Shattered Vision", "#dc2626"),
+  filterFrame("shattered-vision", "Shattered Vision", "#590000"),
   filterFrame("dragonfly-eyes", "Dragonfly Eyes", "#22c55e"),
 ];
 
