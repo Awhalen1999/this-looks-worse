@@ -289,15 +289,6 @@ export const filters: Filter[] = [
   }),
 
   filter(
-    "pink-bg",
-    (ctx, w, h, foreground) => {
-      if (!foreground) return;
-      compositeOnColor(ctx, foreground, "#ff69b4", w, h);
-    },
-    true,
-  ),
-
-  filter(
     "void",
     (ctx, w, h, foreground) => {
       if (!foreground) return;
@@ -376,7 +367,7 @@ export const filters: Filter[] = [
   ),
 
   filter(
-    "cursed-bg",
+    "sick",
     async (ctx, w, h, foreground) => {
       if (!foreground) return;
       await compositeOnImage(ctx, foreground, "/bg1.png", w, h);
@@ -385,7 +376,7 @@ export const filters: Filter[] = [
   ),
 
   filter(
-    "cursed-bg-2",
+    "trippy",
     async (ctx, w, h, foreground) => {
       if (!foreground) return;
 
@@ -693,7 +684,7 @@ export const filters: Filter[] = [
     const out = ctx.createImageData(w, h);
     const o = out.data;
     const cx = w / 2;
-    const stretchZone = w * 0.4;
+    const stretchZone = w * 0.2;
     const stretchFactor = 3.0;
 
     for (let y = 0; y < h; y++) {
@@ -719,6 +710,47 @@ export const filters: Filter[] = [
         }
 
         const si = (y * w + sx) * 4;
+        o[oi] = s[si];
+        o[oi + 1] = s[si + 1];
+        o[oi + 2] = s[si + 2];
+        o[oi + 3] = s[si + 3];
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }),
+
+  filter("stretch-middle-vertical", (ctx, w, h) => {
+    const src = ctx.getImageData(0, 0, w, h);
+    const s = src.data;
+    const out = ctx.createImageData(w, h);
+    const o = out.data;
+    const cy = h / 2;
+    const stretchZone = h * 0.2;
+    const stretchFactor = 3.0;
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const oi = (y * w + x) * 4;
+        const dy = y - cy;
+        const absDy = Math.abs(dy);
+
+        let sy: number;
+        if (absDy < stretchZone) {
+          const t = dy / stretchZone;
+          const compressed = t / stretchFactor;
+          sy = clamp(Math.round(cy + compressed * stretchZone), 0, h - 1);
+        } else {
+          const sign = dy > 0 ? 1 : -1;
+          const excess = absDy - stretchZone;
+          const stretchedZoneHeight = stretchZone / stretchFactor;
+          sy = clamp(
+            Math.round(cy + sign * (stretchedZoneHeight + excess)),
+            0,
+            h - 1,
+          );
+        }
+
+        const si = (sy * w + x) * 4;
         o[oi] = s[si];
         o[oi + 1] = s[si + 1];
         o[oi + 2] = s[si + 2];
