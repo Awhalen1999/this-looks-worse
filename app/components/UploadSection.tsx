@@ -35,7 +35,7 @@ export function UploadSection() {
       const dataURL = reader.result as string;
       if (typeof sessionStorage !== "undefined") {
         sessionStorage.setItem(STORAGE_KEY, dataURL);
-        router.push("/worse");
+        router.push("/cooked");
       }
     };
     reader.readAsDataURL(file);
